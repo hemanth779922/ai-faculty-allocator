@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Faculty–Subject–Section Allocation Agent</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- Top Navigation Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <div>
+                    <h1>AI FACULTY ALLOCATION AGENT</h1>
+                    <p class="subtitle">Constraint-Based Academic Load Optimization Engine</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="btnDownloadSample" class="btn btn-secondary btn-sm" title="Download compliant template Excel files">
+                    <i class="fa-solid fa-file-excel"></i> Download Sample Excel
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Grid Container -->
+        <main class="main-grid">
+
+            <!-- Left Panel: Configuration & File Uploads -->
+            <section class="card config-card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-sliders"></i> Configuration & Inputs</h2>
+                    <span class="badge badge-info">Step 1 of 2</span>
+                </div>
+
+                <form id="allocationForm">
+                    <!-- Academic Parameters Grid -->
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="numSections">Number of Sections</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-layer-group"></i>
+                                <input type="number" id="numSections" value="12" min="1" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="numSubjects">Number of Subjects</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-book-bookmark"></i>
+                                <input type="number" id="numSubjects" value="5" min="1" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sectionsPerFaculty">Sections per Faculty</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-chalkboard-user"></i>
+                                <input type="number" id="sectionsPerFaculty" value="3" min="1" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="maxSubjectsPerFaculty">Max Subjects per Faculty</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-list-check"></i>
+                                <input type="number" id="maxSubjectsPerFaculty" value="1" min="1" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto-Calculated Metric Badge -->
+                    <div class="metric-box" id="metricBox">
+                        <div class="metric-icon"><i class="fa-solid fa-calculator"></i></div>
+                        <div class="metric-info">
+                            <span class="metric-label">Faculty required per subject</span>
+                            <span class="metric-value" id="calcFacultyRequired">4 faculty per subject</span>
+                            <small class="metric-subtext" id="calcFormula">Formula: 12 sections / 3 sections per faculty</small>
+                        </div>
+                        <div id="divisibilityBadge" class="divisibility-badge valid">
+                            <i class="fa-solid fa-check-circle"></i> Valid Division
+                        </div>
+                    </div>
+
+                    <!-- Configurable Weights Section -->
+                    <div class="weights-container">
+                        <div class="weights-header">
+                            <label><i class="fa-solid fa-scale-balanced"></i> Scoring Weights</label>
+                            <span id="weightsTotal" class="weights-total">Total: 100%</span>
+                        </div>
+                        <div class="weight-sliders">
+                            <div class="weight-item">
+                                <div class="weight-label"><span>Preference</span> <strong id="valPref">40%</strong></div>
+                                <input type="range" id="weightPref" min="0" max="100" value="40" class="slider">
+                            </div>
+                            <div class="weight-item">
+                                <div class="weight-label"><span>Experience</span> <strong id="valExp">30%</strong></div>
+                                <input type="range" id="weightExp" min="0" max="100" value="30" class="slider">
+                            </div>
+                            <div class="weight-item">
+                                <div class="weight-label"><span>Skill Level</span> <strong id="valSkill">20%</strong></div>
+                                <input type="range" id="weightSkill" min="0" max="100" value="20" class="slider">
+                            </div>
+                            <div class="weight-item">
+                                <div class="weight-label"><span>Qualification</span> <strong id="valQual">10%</strong></div>
+                                <input type="range" id="weightQual" min="0" max="100" value="10" class="slider">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload Dropzones -->
+                    <div class="upload-section">
+                        <h3><i class="fa-solid fa-file-upload"></i> Excel Data Sources</h3>
+                        
+                        <!-- File 1: Preferences -->
+                        <div class="dropzone" id="dropzonePref">
+                            <input type="file" id="filePref" accept=".xlsx, .xls" hidden>
+                            <div class="dropzone-content">
+                                <i class="fa-solid fa-file-excel drop-icon"></i>
+                                <div class="drop-text">
+                                    <strong>Faculty Preference Excel</strong>
+                                    <span>Drag & drop or <a href="#" class="browse-link" onclick="document.getElementById('filePref').click(); return false;">browse</a></span>
+                                    <small id="namePref" class="file-name">Using default sample_preferences.xlsx</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- File 2: Experience & Qualification -->
+                        <div class="dropzone" id="dropzoneExp">
+                            <input type="file" id="fileExp" accept=".xlsx, .xls" hidden>
+                            <div class="dropzone-content">
+                                <i class="fa-solid fa-file-excel drop-icon"></i>
+                                <div class="drop-text">
+                                    <strong>Qualification & Experience Excel</strong>
+                                    <span>Drag & drop or <a href="#" class="browse-link" onclick="document.getElementById('fileExp').click(); return false;">browse</a></span>
+                                    <small id="nameExp" class="file-name">Using default sample_experience.xlsx</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="btn-group">
+                        <button type="button" id="btnValidate" class="btn btn-secondary btn-block">
+                            <i class="fa-solid fa-vial-circle-check"></i> VALIDATE DATA
+                        </button>
+                        <button type="submit" id="btnGenerate" class="btn btn-primary btn-block">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> GENERATE ALLOCATION
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+
+            <!-- Right Panel: Results & AI Agent Dashboard -->
+            <section class="card results-card" id="resultsSection">
+                
+                <!-- Initial Empty State -->
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon"><i class="fa-solid fa-diagram-project"></i></div>
+                    <h3>Ready for Allocation</h3>
+                    <p>Configure parameters or upload custom Excel files on the left, then click <strong>GENERATE ALLOCATION</strong> to compute optimal assignments using Google OR-Tools.</p>
+                </div>
+
+                <!-- Loading Spinner State -->
+                <div class="loading-state hidden" id="loadingState">
+                    <div class="spinner"></div>
+                    <h3 id="loadingTitle">Running Optimization Engine...</h3>
+                    <p id="loadingMessage">Evaluating constraints, calculating compatibility scores, and solving OR-Tools Integer Linear Program.</p>
+                </div>
+
+                <!-- Error Alert Box -->
+                <div class="error-box hidden" id="errorBox">
+                    <div class="error-header">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <h4 id="errorTitle">Allocation Failed</h4>
+                    </div>
+                    <p id="errorMessage" class="error-msg"></p>
+                    <ul id="errorDetails" class="error-list"></ul>
+                </div>
+
+                <!-- Success Output Container -->
+                <div class="results-content hidden" id="resultsContent">
+                    
+                    <!-- Banner Summary Card -->
+                    <div class="success-banner">
+                        <div class="banner-left">
+                            <div class="success-badge"><i class="fa-solid fa-circle-check"></i> Allocation Completed Successfully!</div>
+                            <div class="banner-metrics">
+                                <div class="b-metric"><span>Sections</span> <strong id="resSections">12</strong></div>
+                                <div class="b-metric"><span>Subjects</span> <strong id="resSubjects">5</strong></div>
+                                <div class="b-metric"><span>Faculty Req/Subject</span> <strong id="resFacReq">4</strong></div>
+                                <div class="b-metric highlight"><span>Average Score</span> <strong id="resAvgScore">91.5 / 100</strong></div>
+                            </div>
+                        </div>
+                        <div class="banner-right">
+                            <a id="btnDownloadExcel" href="/api/download/faculty_allocation.xlsx" class="btn btn-success btn-lg">
+                                <i class="fa-solid fa-download"></i> DOWNLOAD EXCEL
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Tabs -->
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="tabMatrix"><i class="fa-solid fa-table-cells"></i> Final Allocation Matrix</button>
+                        <button class="tab-btn" data-tab="tabFaculty"><i class="fa-solid fa-user-group"></i> Faculty Detail View</button>
+                        <button class="tab-btn" data-tab="tabAgent"><i class="fa-solid fa-robot"></i> AI Agent Explanation</button>
+                        <button class="tab-btn" data-tab="tabTrace"><i class="fa-solid fa-list-check"></i> Execution Steps</button>
+                    </div>
+
+                    <!-- Tab Panes -->
+                    <div class="tab-content">
+                        <!-- Tab 1: Final Allocation Matrix -->
+                        <div class="tab-pane active" id="tabMatrix">
+                            <div class="table-wrapper" id="matrixTableContainer">
+                                <!-- Dynamic Table Inserted by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Faculty Detail View -->
+                        <div class="tab-pane" id="tabFaculty">
+                            <div class="table-wrapper" id="facultyTableContainer">
+                                <!-- Dynamic Table Inserted by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Tab 3: AI Agent Explanation -->
+                        <div class="tab-pane" id="tabAgent">
+                            <div class="ai-explanation-box" id="aiExplanationContent">
+                                <!-- Rendered Markdown / Text -->
+                            </div>
+                        </div>
+
+                        <!-- Tab 4: Execution Trace -->
+                        <div class="tab-pane" id="tabTrace">
+                            <div class="trace-timeline" id="traceTimeline">
+                                <!-- Trace steps -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
