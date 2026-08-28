@@ -1,408 +1,2474 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // Elements
-    const numSectionsInput = document.getElementById('numSections');
-    const numSubjectsInput = document.getElementById('numSubjects');
-    const sectionsPerFacultyInput = document.getElementById('sectionsPerFaculty');
-    const maxSubjectsInput = document.getElementById('maxSubjectsPerFaculty');
-    const deanMaxSectionsInput = document.getElementById('deanMaxSections');
-    const hodMaxSectionsInput = document.getElementById('hodMaxSections');
-    const highExpThresholdInput = document.getElementById('highExpThreshold');
-    const lblExpThreshold = document.getElementById('lblExpThreshold');
+/* ============================================================
+   AI FACULTY ALLOCATOR
+   LOGIN + BACKGROUND CAROUSEL + ALLOCATION
+   ============================================================ */
 
-    if (highExpThresholdInput && lblExpThreshold) {
-        highExpThresholdInput.addEventListener('input', () => {
-            lblExpThreshold.textContent = highExpThresholdInput.value;
-        });
-    }
 
-    const calcFacultyRequired = document.getElementById('calcFacultyRequired');
-    const calcFormula = document.getElementById('calcFormula');
-    const divisibilityBadge = document.getElementById('divisibilityBadge');
+/* ============================================================
+   GLOBAL STATE
+   ============================================================ */
 
-    const weightPref = document.getElementById('weightPref');
-    const weightExp = document.getElementById('weightExp');
-    const weightSkill = document.getElementById('weightSkill');
-    const weightQual = document.getElementById('weightQual');
-    const weightsTotal = document.getElementById('weightsTotal');
+let currentFacultyId = null;
+let facultyToken = null;
 
-    const valPref = document.getElementById('valPref');
-    const valExp = document.getElementById('valExp');
-    const valSkill = document.getElementById('valSkill');
-    const valQual = document.getElementById('valQual');
+let currentSlide = 0;
+let carouselTimer = null;
 
-    const fileCourse = document.getElementById('fileCourse');
-    const filePref = document.getElementById('filePref');
-    const fileExp = document.getElementById('fileExp');
-    const nameCourse = document.getElementById('nameCourse');
-    const namePref = document.getElementById('namePref');
-    const nameExp = document.getElementById('nameExp');
-    const dropzoneCourse = document.getElementById('dropzoneCourse');
-    const dropzonePref = document.getElementById('dropzonePref');
-    const dropzoneExp = document.getElementById('dropzoneExp');
 
-    const btnValidate = document.getElementById('btnValidate');
-    const btnDownloadSample = document.getElementById('btnDownloadSample');
-    const allocationForm = document.getElementById('allocationForm');
+/* ============================================================
+   DOM READY
+   ============================================================ */
 
-    const emptyState = document.getElementById('emptyState');
-    const loadingState = document.getElementById('loadingState');
-    const errorBox = document.getElementById('errorBox');
-    const errorMessage = document.getElementById('errorMessage');
-    const errorDetails = document.getElementById('errorDetails');
-    const resultsContent = document.getElementById('resultsContent');
+document.addEventListener("DOMContentLoaded", () => {
 
-    // Metrics Display
-    const resSections = document.getElementById('resSections');
-    const resSubjects = document.getElementById('resSubjects');
-    const resFacReq = document.getElementById('resFacReq');
-    const resAvgScore = document.getElementById('resAvgScore');
+    initializeLogin();
 
-    // Tab Containers
-    const matrixTableContainer = document.getElementById('matrixTableContainer');
-    const facultyTableContainer = document.getElementById('facultyTableContainer');
-    const aiExplanationContent = document.getElementById('aiExplanationContent');
-    const traceTimeline = document.getElementById('traceTimeline');
+    initializeCarousel();
 
-    // 1. Live Calculation of Required Faculty
-    function updateCalculatedMetrics() {
-        const sections = parseInt(numSectionsInput.value) || 0;
-        const perFaculty = parseInt(sectionsPerFacultyInput.value) || 0;
+    initializePasswordToggle();
 
-        if (perFaculty > 0 && sections > 0) {
-            const required = sections / perFaculty;
-            calcFacultyRequired.textContent = `${required} faculty per subject`;
-            calcFormula.textContent = `Formula: ${sections} sections / ${perFaculty} sections per faculty`;
+    initializeLogout();
 
-            const remainder = sections % perFaculty;
-            if (remainder === 0) {
-                divisibilityBadge.className = 'divisibility-badge valid';
-                divisibilityBadge.innerHTML = '<i class="fa-solid fa-check-circle"></i> Valid Division';
-            } else {
-                divisibilityBadge.className = 'divisibility-badge invalid';
-                divisibilityBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Remainder: ${remainder}`;
-            }
-        } else {
-            calcFacultyRequired.textContent = 'Invalid configuration';
-            calcFormula.textContent = 'Sections per faculty must be > 0';
-            divisibilityBadge.className = 'divisibility-badge invalid';
-            divisibilityBadge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Invalid';
-        }
-    }
+    checkExistingLogin();
 
-    numSectionsInput.addEventListener('input', updateCalculatedMetrics);
-    sectionsPerFacultyInput.addEventListener('input', updateCalculatedMetrics);
-    updateCalculatedMetrics();
-
-    // 2. Weight Sliders Sync
-    function updateWeightDisplays() {
-        valPref.textContent = `${weightPref.value}%`;
-        valExp.textContent = `${weightExp.value}%`;
-        valSkill.textContent = `${weightSkill.value}%`;
-        valQual.textContent = `${weightQual.value}%`;
-
-        const total = parseInt(weightPref.value) + parseInt(weightExp.value) + parseInt(weightSkill.value) + parseInt(weightQual.value);
-        weightsTotal.textContent = `Total: ${total}%`;
-        weightsTotal.style.color = total === 100 ? 'var(--accent)' : 'var(--warning)';
-    }
-
-    [weightPref, weightExp, weightSkill, weightQual].forEach(slider => {
-        slider.addEventListener('input', updateWeightDisplays);
-    });
-    updateWeightDisplays();
-
-    // 3. Dropzone File Pickers & Drag-Drop
-    function setupDropzone(dropzone, input, nameLabel, defaultText) {
-        if (!dropzone || !input) return;
-        dropzone.addEventListener('click', (e) => {
-            if (e.target.tagName !== 'A') {
-                input.click();
-            }
-        });
-
-        input.addEventListener('change', () => {
-            if (input.files.length > 0) {
-                nameLabel.textContent = `Selected: ${input.files[0].name}`;
-                nameLabel.style.color = '#34d399';
-            } else {
-                nameLabel.textContent = defaultText;
-                nameLabel.style.color = 'var(--accent)';
-            }
-        });
-
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropzone.addEventListener(eventName, (e) => {
-                e.preventDefault();
-                dropzone.classList.add('dragover');
-            }, false);
-        });
-
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropzone.addEventListener(eventName, (e) => {
-                e.preventDefault();
-                dropzone.classList.remove('dragover');
-            }, false);
-        });
-
-        dropzone.addEventListener('drop', (e) => {
-            const dt = e.dataTransfer;
-            const files = dt.files;
-            if (files.length > 0) {
-                input.files = files;
-                nameLabel.textContent = `Selected: ${files[0].name}`;
-                nameLabel.style.color = '#34d399';
-            }
-        });
-    }
-
-    setupDropzone(dropzoneCourse, fileCourse, nameCourse, 'Using default course_details.xlsx');
-    setupDropzone(dropzonePref, filePref, namePref, 'Using default faculty_sample_combined.xlsx');
-    setupDropzone(dropzoneExp, fileExp, nameExp, 'Using default faculty_sample_combined.xlsx');
-
-    // 4. Download Sample Excel
-    btnDownloadSample.addEventListener('click', async () => {
-        try {
-            const response = await fetch('/api/sample-data', { method: 'POST' });
-            if (response.ok) {
-                const blob = await response.blob();
-                const downloadUrl = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = downloadUrl;
-                a.download = 'faculty_sample_excel_files.zip';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-            }
-        } catch (err) {
-            alert('Failed to download sample data package.');
-        }
-    });
-
-    // Helper: Show UI States
-    function showState(stateName) {
-        emptyState.classList.add('hidden');
-        loadingState.classList.add('hidden');
-        errorBox.classList.add('hidden');
-        resultsContent.classList.add('hidden');
-
-        if (stateName === 'loading') loadingState.classList.remove('hidden');
-        if (stateName === 'error') errorBox.classList.remove('hidden');
-        if (stateName === 'results') resultsContent.classList.remove('hidden');
-        if (stateName === 'empty') emptyState.classList.remove('hidden');
-    }
-
-    // Helper: Render Error Message
-    function showError(title, message, details = []) {
-        showState('error');
-        document.getElementById('errorTitle').textContent = title;
-        errorMessage.textContent = message;
-        errorDetails.innerHTML = '';
-        if (details && details.length > 0) {
-            details.forEach(d => {
-                const li = document.createElement('li');
-                li.textContent = d;
-                errorDetails.appendChild(li);
-            });
-        }
-    }
-
-    // 5. Data Validation Trigger
-    btnValidate.addEventListener('click', async () => {
-        showState('loading');
-        document.getElementById('loadingTitle').textContent = 'Validating Excel Files & Designation Rules...';
-        document.getElementById('loadingMessage').textContent = 'Checking Dean (4-6 hrs) & HOD (10-12 hrs) workload constraints and High-Exp (2+1 split) requirements.';
-
-        const formData = new FormData();
-        formData.append('num_sections', numSectionsInput.value);
-        formData.append('num_subjects', numSubjectsInput.value);
-        formData.append('sections_per_faculty', sectionsPerFacultyInput.value);
-        formData.append('max_subjects_per_faculty', maxSubjectsInput.value);
-        formData.append('dean_max_sections', deanMaxSectionsInput.value);
-        formData.append('hod_max_sections', hodMaxSectionsInput.value);
-        if (highExpThresholdInput) formData.append('high_exp_threshold', highExpThresholdInput.value);
-
-        if (fileCourse && fileCourse.files.length > 0) formData.append('course_file', fileCourse.files[0]);
-        if (filePref && filePref.files.length > 0) formData.append('pref_file', filePref.files[0]);
-        if (fileExp && fileExp.files.length > 0) formData.append('exp_file', fileExp.files[0]);
-
-        try {
-            const response = await fetch('/api/validate', {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await response.json();
-            if (data.success) {
-                alert(`Validation Passed!\n\nDeans Found: ${data.summary.deans_count} (Cap: ${data.summary.dean_max_sections} sections)\nHODs Found: ${data.summary.hods_count} (Cap: ${data.summary.hod_max_sections} sections)\nHigh-Exp Faculty (>= ${data.summary.high_exp_threshold} yrs): ${data.summary.high_exp_count}\nCourses Loaded: ${data.summary.courses_loaded}\nTotal Available Faculty: ${data.summary.total_faculty_count}`);
-                showState('empty');
-            } else {
-                showError(data.error_type || 'Validation Failed', data.message, data.details);
-            }
-        } catch (err) {
-            showError('Network / System Error', err.message);
-        }
-    });
-
-    // 6. Form Submission - Run Allocation Pipeline
-    allocationForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        showState('loading');
-        document.getElementById('loadingTitle').textContent = 'Running Optimization Engine...';
-        document.getElementById('loadingMessage').textContent = 'Solving CP-SAT Model for L-T-P-C contact hours, designation workload limits, and Experienced Faculty 2+1 Section Split.';
-
-        const formData = new FormData();
-        formData.append('num_sections', numSectionsInput.value);
-        formData.append('num_subjects', numSubjectsInput.value);
-        formData.append('sections_per_faculty', sectionsPerFacultyInput.value);
-        formData.append('max_subjects_per_faculty', maxSubjectsInput.value);
-        formData.append('dean_max_sections', deanMaxSectionsInput.value);
-        formData.append('hod_max_sections', hodMaxSectionsInput.value);
-        if (highExpThresholdInput) formData.append('high_exp_threshold', highExpThresholdInput.value);
-
-        const totalW = parseInt(weightPref.value) + parseInt(weightExp.value) + parseInt(weightSkill.value) + parseInt(weightQual.value);
-        formData.append('weight_pref', parseFloat(weightPref.value) / (totalW || 100));
-        formData.append('weight_exp', parseFloat(weightExp.value) / (totalW || 100));
-        formData.append('weight_skill', parseFloat(weightSkill.value) / (totalW || 100));
-        formData.append('weight_qual', parseFloat(weightQual.value) / (totalW || 100));
-
-        if (fileCourse && fileCourse.files.length > 0) formData.append('course_file', fileCourse.files[0]);
-        if (filePref && filePref.files.length > 0) formData.append('pref_file', filePref.files[0]);
-        if (fileExp && fileExp.files.length > 0) formData.append('exp_file', fileExp.files[0]);
-
-        try {
-            const response = await fetch('/api/allocate', {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await response.json();
-            if (data.success) {
-                renderResults(data);
-                showState('results');
-            } else {
-                showError(data.error_type || 'Allocation Error', data.message, data.details);
-            }
-        } catch (err) {
-            showError('Allocation Execution Error', err.message);
-        }
-    });
-
-    // Render Full Allocation Result Views
-    function renderResults(data) {
-        const summary = data.summary;
-        const allocData = data.allocation_data;
-
-        resSections.textContent = summary.num_sections;
-        resSubjects.textContent = summary.num_subjects;
-        resFacReq.textContent = summary.faculty_required_per_subject;
-        resAvgScore.textContent = `${summary.average_score} / 100`;
-
-        // 1. Matrix View Table
-        const subjects = allocData.subjects;
-        const sectionNames = allocData.section_names;
-        const matrix = allocData.final_allocation_matrix;
-
-        let matrixHtml = '<table><thead><tr><th>Section</th>';
-        subjects.forEach(s => {
-            const ltpc = allocData.course_details && allocData.course_details[s] ? allocData.course_details[s]['L-T-P-C'] : '';
-            matrixHtml += `<th>${s}<br/><small style="color:#60a5fa; font-weight:normal;">[${ltpc}]</small></th>`;
-        });
-        matrixHtml += '</tr></thead><tbody>';
-
-        sectionNames.forEach(sec => {
-            matrixHtml += `<tr><td class="td-bold">${sec}</td>`;
-            subjects.forEach(s => {
-                const cellObj = matrix[sec] ? matrix[sec][s] : null;
-                if (typeof cellObj === 'object' && cellObj !== null) {
-                    matrixHtml += `<td class="td-highlight">
-                        <strong>L:</strong> ${cellObj.Lecture_Faculty}<br/>
-                        <small style="color: #94a3b8;">T/P 1: ${cellObj.TP_Faculty_1}</small><br/>
-                        <small style="color: #94a3b8;">T/P 2: ${cellObj.TP_Faculty_2}</small>
-                    </td>`;
-                } else {
-                    matrixHtml += `<td class="td-highlight">${cellObj || 'N/A'}</td>`;
-                }
-            });
-            matrixHtml += '</tr>';
-        });
-        matrixHtml += '</tbody></table>';
-        matrixTableContainer.innerHTML = matrixHtml;
-
-        // 2. Faculty Detail View Table
-        const facAllocs = allocData.faculty_allocations;
-        let facHtml = `<table>
-            <thead>
-                <tr>
-                    <th>Subject & L-T-P-C</th>
-                    <th>Sections</th>
-                    <th>Lecture (L) Faculty</th>
-                    <th>Designation & Role</th>
-                    <th>Course Teaching Exp</th>
-                    <th>Teaching Workload (hrs/wk)</th>
-                    <th>T/P Faculty 1</th>
-                    <th>T/P Faculty 2</th>
-                    <th>Pref Rank</th>
-                    <th>Score</th>
-                </tr>
-            </thead>
-            <tbody>`;
-
-        facAllocs.forEach(row => {
-            const isDeanOrHod = row.Lecture_Role === 'Dean' || row.Lecture_Role === 'HOD';
-            const isHighExp = row.Is_High_Experience_Split;
-            const roleBadge = isDeanOrHod ? `<span class="badge badge-info" style="background:#059669; color:white;">${row.Lecture_Role}</span>` : `<span class="badge badge-info">${row.Lecture_Role}</span>`;
-            const expBadge = isHighExp ? `<br/><small style="color: #f59e0b; font-weight: bold;"><i class="fa-solid fa-star"></i> High-Exp Split (${row.Num_Sections} Secs)</small>` : '';
-
-            facHtml += `<tr ${isHighExp ? 'style="background: rgba(245, 158, 11, 0.08);"' : (isDeanOrHod ? 'style="background: rgba(16, 185, 129, 0.08);"' : '')}>
-                <td>
-                    <span class="badge badge-info">${row.Subject}</span><br/>
-                    <small style="color:#38bdf8; font-weight:600;">L-T-P-C: ${row['L-T-P-C'] || '3-0-2-4'} (${row.Total_Course_Hours || 5} hrs/sec)</small>
-                </td>
-                <td class="td-bold" style="color: #38bdf8;">${row.Sections}</td>
-                <td class="td-bold">${row.Lecture_Faculty_Name} ${expBadge}</td>
-                <td>${row.Lecture_Designation} ${roleBadge}</td>
-                <td><strong style="color: #60a5fa;">${row.Experience_Years || 0} yrs</strong></td>
-                <td>
-                    <strong style="color: #34d399;">${row.Assigned_Weekly_Hours} hrs/wk</strong><br/>
-                    <small style="color: #94a3b8;">Target: ${row.Target_Hours_Range}</small>
-                </td>
-                <td>${row.TP_Faculty_1_Name}</td>
-                <td>${row.TP_Faculty_2_Name}</td>
-                <td><span class="badge-rank">Rank ${row.Preference_Rank}</span></td>
-                <td><span class="badge-score">${row.Score}</span></td>
-            </tr>`;
-        });
-        facHtml += '</tbody></table>';
-        facultyTableContainer.innerHTML = facHtml;
-
-        // 3. AI Explanation
-        aiExplanationContent.innerHTML = data.ai_explanation;
-
-        // 4. Execution Trace Steps
-        let traceHtml = '';
-        data.agent_steps.forEach(step => {
-            traceHtml += `<div class="trace-step">
-                <div class="step-num"><i class="fa-solid fa-check"></i></div>
-                <div class="step-info">
-                    <span class="step-title">Step ${step.step}: ${step.action}</span>
-                    <span class="step-desc">${step.details}</span>
-                </div>
-            </div>`;
-        });
-        traceTimeline.innerHTML = traceHtml;
-    }
-
-    // Tab Switching
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-
-            btn.classList.add('active');
-            const tabId = btn.getAttribute('data-tab');
-            document.getElementById(tabId).classList.add('active');
-        });
-    });
+    initializeAllocator();
 
 });
 
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+
+function initializeLogin() {
+
+    const loginForm =
+        document.getElementById("loginForm");
+
+    if (!loginForm) {
+        return;
+    }
+
+    loginForm.addEventListener(
+        "submit",
+        async (event) => {
+
+            event.preventDefault();
+
+            const facultyIdInput =
+                document.getElementById("facultyId");
+
+            const passwordInput =
+                document.getElementById("password");
+
+            const loginButton =
+                document.getElementById("loginButton");
+
+            const loginError =
+                document.getElementById("loginError");
+
+            const facultyId =
+                facultyIdInput.value
+                    .trim()
+                    .toUpperCase();
+
+            const password =
+                passwordInput.value;
+
+            loginError.textContent = "";
+
+            if (!facultyId || !password) {
+
+                loginError.textContent =
+                    "Please enter Faculty ID and Password.";
+
+                return;
+            }
+
+            loginButton.disabled = true;
+
+            loginButton.innerHTML =
+                '<i class="fa-solid fa-spinner fa-spin"></i> Logging in...';
+
+            try {
+
+                const formData =
+                    new FormData();
+
+                formData.append(
+                    "faculty_id",
+                    facultyId
+                );
+
+                formData.append(
+                    "password",
+                    password
+                );
+
+                const response =
+                    await fetch(
+                        "/api/login",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+                let data = {};
+
+                try {
+
+                    data =
+                        await response.json();
+
+                } catch {
+
+                    data = {};
+
+                }
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        data.message ||
+                        "Invalid Faculty ID or Password."
+                    );
+
+                }
+
+                if (!data.token) {
+
+                    throw new Error(
+                        "Login response did not contain a token."
+                    );
+
+                }
+
+                facultyToken =
+                    data.token;
+
+                currentFacultyId =
+                    data.faculty_id ||
+                    facultyId;
+
+                localStorage.setItem(
+                    "facultyToken",
+                    facultyToken
+                );
+
+                localStorage.setItem(
+                    "facultyId",
+                    currentFacultyId
+                );
+
+                showApplication(
+                    currentFacultyId
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Login error:",
+                    error
+                );
+
+                loginError.textContent =
+                    error.message ||
+                    "Unable to login. Please try again.";
+
+            } finally {
+
+                loginButton.disabled = false;
+
+                loginButton.innerHTML =
+                    '<span>LOGIN</span>' +
+                    '<i class="fa-solid fa-arrow-right"></i>';
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   CHECK EXISTING LOGIN
+   ============================================================ */
+
+function checkExistingLogin() {
+
+    const savedToken =
+        localStorage.getItem(
+            "facultyToken"
+        );
+
+    const savedFacultyId =
+        localStorage.getItem(
+            "facultyId"
+        );
+
+    if (
+        savedToken &&
+        savedFacultyId
+    ) {
+
+        facultyToken =
+            savedToken;
+
+        currentFacultyId =
+            savedFacultyId;
+
+        showApplication(
+            savedFacultyId
+        );
+
+    } else {
+
+        showLogin();
+
+    }
+
+}
+
+
+/* ============================================================
+   SHOW LOGIN
+   ============================================================ */
+
+function showLogin() {
+
+    const loginPage =
+        document.getElementById(
+            "loginPage"
+        );
+
+    const appPage =
+        document.getElementById(
+            "appPage"
+        );
+
+    if (loginPage) {
+
+        loginPage.classList.remove(
+            "hidden"
+        );
+
+    }
+
+    if (appPage) {
+
+        appPage.classList.add(
+            "hidden"
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   SHOW APPLICATION
+   ============================================================ */
+
+function showApplication(
+    facultyId
+) {
+
+    const loginPage =
+        document.getElementById(
+            "loginPage"
+        );
+
+    const appPage =
+        document.getElementById(
+            "appPage"
+        );
+
+    const loggedFaculty =
+        document.getElementById(
+            "loggedFaculty"
+        );
+
+    if (loginPage) {
+
+        loginPage.classList.add(
+            "hidden"
+        );
+
+    }
+
+    if (appPage) {
+
+        appPage.classList.remove(
+            "hidden"
+        );
+
+    }
+
+    if (loggedFaculty) {
+
+        loggedFaculty.textContent =
+            "Faculty ID: " +
+            facultyId;
+
+    }
+
+}
+
+
+/* ============================================================
+   LOGOUT
+   ============================================================ */
+
+function initializeLogout() {
+
+    const logoutButton =
+        document.getElementById(
+            "logoutButton"
+        );
+
+    if (!logoutButton) {
+        return;
+    }
+
+    logoutButton.addEventListener(
+        "click",
+        () => {
+
+            localStorage.removeItem(
+                "facultyToken"
+            );
+
+            localStorage.removeItem(
+                "facultyId"
+            );
+
+            facultyToken = null;
+
+            currentFacultyId = null;
+
+            const loginForm =
+                document.getElementById(
+                    "loginForm"
+                );
+
+            const loginError =
+                document.getElementById(
+                    "loginError"
+                );
+
+            if (loginForm) {
+                loginForm.reset();
+            }
+
+            if (loginError) {
+                loginError.textContent = "";
+            }
+
+            showLogin();
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   PASSWORD SHOW / HIDE
+   ============================================================ */
+
+function initializePasswordToggle() {
+
+    const toggleButton =
+        document.getElementById(
+            "passwordToggle"
+        );
+
+    const passwordInput =
+        document.getElementById(
+            "password"
+        );
+
+    if (
+        !toggleButton ||
+        !passwordInput
+    ) {
+        return;
+    }
+
+    toggleButton.addEventListener(
+        "click",
+        () => {
+
+            const icon =
+                toggleButton.querySelector(
+                    "i"
+                );
+
+            if (
+                passwordInput.type ===
+                "password"
+            ) {
+
+                passwordInput.type =
+                    "text";
+
+                if (icon) {
+
+                    icon.classList.remove(
+                        "fa-eye"
+                    );
+
+                    icon.classList.add(
+                        "fa-eye-slash"
+                    );
+
+                }
+
+            } else {
+
+                passwordInput.type =
+                    "password";
+
+                if (icon) {
+
+                    icon.classList.remove(
+                        "fa-eye-slash"
+                    );
+
+                    icon.classList.add(
+                        "fa-eye"
+                    );
+
+                }
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   BACKGROUND IMAGE CAROUSEL
+   ============================================================ */
+
+function initializeCarousel() {
+
+    const slides =
+        document.querySelectorAll(
+            ".background-slide"
+        );
+
+    const dots =
+        document.querySelectorAll(
+            ".carousel-dot"
+        );
+
+    const nextButton =
+        document.getElementById(
+            "carouselNext"
+        );
+
+    const previousButton =
+        document.getElementById(
+            "carouselPrev"
+        );
+
+    if (!slides.length) {
+        return;
+    }
+
+    function showSlide(index) {
+
+        if (index >= slides.length) {
+            index = 0;
+        }
+
+        if (index < 0) {
+            index =
+                slides.length - 1;
+        }
+
+        slides.forEach(
+            (slide, i) => {
+
+                slide.classList.toggle(
+                    "active",
+                    i === index
+                );
+
+            }
+        );
+
+        dots.forEach(
+            (dot, i) => {
+
+                dot.classList.toggle(
+                    "active",
+                    i === index
+                );
+
+            }
+        );
+
+        currentSlide =
+            index;
+
+    }
+
+    function nextSlide() {
+
+        showSlide(
+            currentSlide + 1
+        );
+
+    }
+
+    function previousSlide() {
+
+        showSlide(
+            currentSlide - 1
+        );
+
+    }
+
+    function stopCarousel() {
+
+        if (carouselTimer) {
+
+            clearInterval(
+                carouselTimer
+            );
+
+            carouselTimer = null;
+        }
+
+    }
+
+    function startCarousel() {
+
+        stopCarousel();
+
+        carouselTimer =
+            setInterval(
+                nextSlide,
+                5000
+            );
+
+    }
+
+    function restartCarousel() {
+
+        startCarousel();
+
+    }
+
+    if (nextButton) {
+
+        nextButton.addEventListener(
+            "click",
+            () => {
+
+                nextSlide();
+
+                restartCarousel();
+
+            }
+        );
+
+    }
+
+    if (previousButton) {
+
+        previousButton.addEventListener(
+            "click",
+            () => {
+
+                previousSlide();
+
+                restartCarousel();
+
+            }
+        );
+
+    }
+
+    dots.forEach(
+        (dot, index) => {
+
+            dot.addEventListener(
+                "click",
+                () => {
+
+                    showSlide(
+                        index
+                    );
+
+                    restartCarousel();
+
+                }
+            );
+
+        }
+    );
+
+    const loginPage =
+        document.getElementById(
+            "loginPage"
+        );
+
+    if (loginPage) {
+
+        loginPage.addEventListener(
+            "mouseenter",
+            stopCarousel
+        );
+
+        loginPage.addEventListener(
+            "mouseleave",
+            startCarousel
+        );
+
+    }
+
+    showSlide(0);
+
+    startCarousel();
+
+}
+
+
+/* ============================================================
+   ALLOCATOR INITIALIZATION
+   ============================================================ */
+
+function initializeAllocator() {
+
+    const allocationForm =
+        document.getElementById(
+            "allocationForm"
+        );
+
+    if (!allocationForm) {
+        return;
+    }
+
+    initializeParameterCalculations();
+
+    initializeWeightSliders();
+
+    initializeFileInputs();
+
+    initializeTabs();
+
+    initializeSampleDownload();
+
+    initializeValidation();
+
+    initializeAllocation();
+
+}
+
+
+/* ============================================================
+   PARAMETER CALCULATIONS
+   ============================================================ */
+
+function initializeParameterCalculations() {
+
+    const numSections =
+        document.getElementById(
+            "numSections"
+        );
+
+    const sectionsPerFaculty =
+        document.getElementById(
+            "sectionsPerFaculty"
+        );
+
+    if (
+        !numSections ||
+        !sectionsPerFaculty
+    ) {
+        return;
+    }
+
+    function calculate() {
+
+        const sections =
+            parseInt(
+                numSections.value
+            ) || 0;
+
+        const perFaculty =
+            parseInt(
+                sectionsPerFaculty.value
+            ) || 0;
+
+        const resultElement =
+            document.getElementById(
+                "calcFacultyRequired"
+            );
+
+        const formulaElement =
+            document.getElementById(
+                "calcFormula"
+            );
+
+        const divisibilityBadge =
+            document.getElementById(
+                "divisibilityBadge"
+            );
+
+        if (
+            sections > 0 &&
+            perFaculty > 0
+        ) {
+
+            const facultyRequired =
+                Math.ceil(
+                    sections /
+                    perFaculty
+                );
+
+            if (resultElement) {
+
+                resultElement.textContent =
+                    facultyRequired +
+                    " faculty per subject";
+
+            }
+
+            if (formulaElement) {
+
+                formulaElement.textContent =
+                    "Formula: " +
+                    sections +
+                    " sections / " +
+                    perFaculty +
+                    " sections per faculty";
+
+            }
+
+            if (divisibilityBadge) {
+
+                const valid =
+                    sections %
+                    perFaculty ===
+                    0;
+
+                divisibilityBadge.classList.toggle(
+                    "valid",
+                    valid
+                );
+
+                divisibilityBadge.classList.toggle(
+                    "invalid",
+                    !valid
+                );
+
+                divisibilityBadge.innerHTML =
+                    valid
+                        ?
+                        '<i class="fa-solid fa-check-circle"></i> Valid Division'
+                        :
+                        '<i class="fa-solid fa-triangle-exclamation"></i> Uneven Division';
+
+            }
+
+        }
+
+    }
+
+    numSections.addEventListener(
+        "input",
+        calculate
+    );
+
+    sectionsPerFaculty.addEventListener(
+        "input",
+        calculate
+    );
+
+    calculate();
+
+}
+
+
+/* ============================================================
+   WEIGHT SLIDERS
+   ============================================================ */
+
+function initializeWeightSliders() {
+
+    const sliders = [
+
+        {
+            input: "weightPref",
+            output: "valPref"
+        },
+
+        {
+            input: "weightExp",
+            output: "valExp"
+        },
+
+        {
+            input: "weightSkill",
+            output: "valSkill"
+        },
+
+        {
+            input: "weightQual",
+            output: "valQual"
+        }
+
+    ];
+
+    sliders.forEach(
+        item => {
+
+            const input =
+                document.getElementById(
+                    item.input
+                );
+
+            const output =
+                document.getElementById(
+                    item.output
+                );
+
+            if (
+                !input ||
+                !output
+            ) {
+                return;
+            }
+
+            input.addEventListener(
+                "input",
+                () => {
+
+                    output.textContent =
+                        input.value +
+                        "%";
+
+                    updateWeightTotal();
+
+                }
+            );
+
+        }
+    );
+
+    updateWeightTotal();
+
+}
+
+
+/* ============================================================
+   WEIGHT TOTAL
+   ============================================================ */
+
+function updateWeightTotal() {
+
+    const ids = [
+
+        "weightPref",
+        "weightExp",
+        "weightSkill",
+        "weightQual"
+
+    ];
+
+    let total = 0;
+
+    ids.forEach(
+        id => {
+
+            const element =
+                document.getElementById(
+                    id
+                );
+
+            if (element) {
+
+                total +=
+                    Number(
+                        element.value
+                    ) || 0;
+
+            }
+
+        }
+    );
+
+    const totalElement =
+        document.getElementById(
+            "weightsTotal"
+        );
+
+    if (totalElement) {
+
+        totalElement.textContent =
+            "Total: " +
+            total +
+            "%";
+
+        totalElement.classList.toggle(
+            "valid",
+            total === 100
+        );
+
+        totalElement.classList.toggle(
+            "invalid",
+            total !== 100
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   FILE INPUTS
+   ============================================================ */
+
+function initializeFileInputs() {
+
+    const files = [
+
+        {
+            input: "filePref",
+            name: "namePref",
+            dropzone: "dropzonePref"
+        },
+
+        {
+            input: "fileExp",
+            name: "nameExp",
+            dropzone: "dropzoneExp"
+        },
+
+        {
+            input: "fileCourse",
+            name: "nameCourse",
+            dropzone: "dropzoneCourse"
+        }
+
+    ];
+
+    files.forEach(
+        item => {
+
+            const input =
+                document.getElementById(
+                    item.input
+                );
+
+            const name =
+                document.getElementById(
+                    item.name
+                );
+
+            const dropzone =
+                document.getElementById(
+                    item.dropzone
+                );
+
+            if (!input) {
+                return;
+            }
+
+            if (dropzone) {
+
+                dropzone.addEventListener(
+                    "click",
+                    event => {
+
+                        if (
+                            event.target.tagName !==
+                            "A"
+                        ) {
+
+                            input.click();
+
+                        }
+
+                    }
+                );
+
+            }
+
+            input.addEventListener(
+                "change",
+                () => {
+
+                    if (
+                        input.files &&
+                        input.files.length
+                    ) {
+
+                        if (name) {
+
+                            name.textContent =
+                                input.files[0].name;
+
+                        }
+
+                        if (dropzone) {
+
+                            dropzone.classList.add(
+                                "has-file"
+                            );
+
+                        }
+
+                    }
+
+                }
+            );
+
+            if (dropzone) {
+
+                dropzone.addEventListener(
+                    "dragover",
+                    event => {
+
+                        event.preventDefault();
+
+                        dropzone.classList.add(
+                            "dragover"
+                        );
+
+                    }
+                );
+
+                dropzone.addEventListener(
+                    "dragleave",
+                    () => {
+
+                        dropzone.classList.remove(
+                            "dragover"
+                        );
+
+                    }
+                );
+
+                dropzone.addEventListener(
+                    "drop",
+                    event => {
+
+                        event.preventDefault();
+
+                        dropzone.classList.remove(
+                            "dragover"
+                        );
+
+                        const droppedFiles =
+                            event.dataTransfer.files;
+
+                        if (
+                            droppedFiles.length
+                        ) {
+
+                            input.files =
+                                droppedFiles;
+
+                            input.dispatchEvent(
+                                new Event(
+                                    "change"
+                                )
+                            );
+
+                        }
+
+                    }
+                );
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   SAMPLE DOWNLOAD
+   ============================================================ */
+
+function initializeSampleDownload() {
+
+    const button =
+        document.getElementById(
+            "btnDownloadSample"
+        );
+
+    if (!button) {
+        return;
+    }
+
+    button.addEventListener(
+        "click",
+        async () => {
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/api/sample-data",
+                        {
+                            method: "POST"
+                        }
+                    );
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Unable to download sample files."
+                    );
+
+                }
+
+                const blob =
+                    await response.blob();
+
+                const url =
+                    window.URL.createObjectURL(
+                        blob
+                    );
+
+                const link =
+                    document.createElement(
+                        "a"
+                    );
+
+                link.href =
+                    url;
+
+                link.download =
+                    "faculty_sample_excel_files.zip";
+
+                document.body.appendChild(
+                    link
+                );
+
+                link.click();
+
+                link.remove();
+
+                window.URL.revokeObjectURL(
+                    url
+                );
+
+            } catch (error) {
+
+                alert(
+                    error.message
+                );
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   BUILD FORM DATA
+   ============================================================ */
+
+function buildAllocationFormData() {
+
+    const formData =
+        new FormData();
+
+    const fields = [
+
+        [
+            "num_sections",
+            "numSections"
+        ],
+
+        [
+            "num_subjects",
+            "numSubjects"
+        ],
+
+        [
+            "sections_per_faculty",
+            "sectionsPerFaculty"
+        ],
+
+        [
+            "max_subjects_per_faculty",
+            "maxSubjectsPerFaculty"
+        ],
+
+        [
+            "dean_max_sections",
+            "deanMaxSections"
+        ],
+
+        [
+            "hod_max_sections",
+            "hodMaxSections"
+        ],
+
+        [
+            "high_exp_threshold",
+            "highExpThreshold"
+        ],
+
+        [
+            "weight_pref",
+            "weightPref"
+        ],
+
+        [
+            "weight_exp",
+            "weightExp"
+        ],
+
+        [
+            "weight_skill",
+            "weightSkill"
+        ],
+
+        [
+            "weight_qual",
+            "weightQual"
+        ]
+
+    ];
+
+    fields.forEach(
+        ([backendName, elementId]) => {
+
+            const element =
+                document.getElementById(
+                    elementId
+                );
+
+            if (element) {
+
+                let value =
+                    element.value;
+
+                if (
+                    elementId.includes(
+                        "weight"
+                    )
+                ) {
+
+                    value =
+                        Number(value) /
+                        100;
+
+                }
+
+                formData.append(
+                    backendName,
+                    value
+                );
+
+            }
+
+        }
+    );
+
+    const prefFile =
+        document.getElementById(
+            "filePref"
+        );
+
+    const expFile =
+        document.getElementById(
+            "fileExp"
+        );
+
+    const courseFile =
+        document.getElementById(
+            "fileCourse"
+        );
+
+    if (
+        prefFile &&
+        prefFile.files.length
+    ) {
+
+        formData.append(
+            "pref_file",
+            prefFile.files[0]
+        );
+
+    }
+
+    if (
+        expFile &&
+        expFile.files.length
+    ) {
+
+        formData.append(
+            "exp_file",
+            expFile.files[0]
+        );
+
+    }
+
+    if (
+        courseFile &&
+        courseFile.files.length
+    ) {
+
+        formData.append(
+            "course_file",
+            courseFile.files[0]
+        );
+
+    }
+
+    return formData;
+
+}
+
+
+/* ============================================================
+   AUTHORIZATION HEADERS
+   ============================================================ */
+
+function getAuthHeaders() {
+
+    if (!facultyToken) {
+        return {};
+    }
+
+    return {
+        "Authorization":
+            "Bearer " +
+            facultyToken
+    };
+
+}
+
+
+/* ============================================================
+   VALIDATION
+   ============================================================ */
+
+function initializeValidation() {
+
+    const button =
+        document.getElementById(
+            "btnValidate"
+        );
+
+    if (!button) {
+        return;
+    }
+
+    button.addEventListener(
+        "click",
+        async () => {
+
+            const empty =
+                document.getElementById(
+                    "emptyState"
+                );
+
+            const loading =
+                document.getElementById(
+                    "loadingState"
+                );
+
+            const results =
+                document.getElementById(
+                    "resultsContent"
+                );
+
+            const errorBox =
+                document.getElementById(
+                    "errorBox"
+                );
+
+            if (empty) {
+                empty.classList.add(
+                    "hidden"
+                );
+            }
+
+            if (results) {
+                results.classList.add(
+                    "hidden"
+                );
+            }
+
+            if (errorBox) {
+                errorBox.classList.add(
+                    "hidden"
+                );
+            }
+
+            if (loading) {
+                loading.classList.remove(
+                    "hidden"
+                );
+            }
+
+            const original =
+                button.innerHTML;
+
+            button.disabled = true;
+
+            button.innerHTML =
+                '<i class="fa-solid fa-spinner fa-spin"></i> Validating...';
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/api/validate",
+                        {
+                            method: "POST",
+
+                            headers:
+                                getAuthHeaders(),
+
+                            body:
+                                buildAllocationFormData()
+                        }
+                    );
+
+                const data =
+                    await response.json();
+
+                if (
+                    response.status ===
+                    401
+                ) {
+
+                    handleUnauthorized();
+
+                    return;
+                }
+
+                if (!response.ok) {
+
+                    displayError(
+                        data,
+                        "Validation Failed"
+                    );
+
+                    return;
+                }
+
+                displayValidationSuccess(
+                    data
+                );
+
+            } catch (error) {
+
+                displayError(
+                    {
+                        message:
+                            error.message
+                    },
+                    "Validation Failed"
+                );
+
+            } finally {
+
+                button.disabled = false;
+
+                button.innerHTML =
+                    original;
+
+                if (loading) {
+
+                    loading.classList.add(
+                        "hidden"
+                    );
+
+                }
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   VALIDATION SUCCESS
+   ============================================================ */
+
+function displayValidationSuccess(
+    data
+) {
+
+    const empty =
+        document.getElementById(
+            "emptyState"
+        );
+
+    const results =
+        document.getElementById(
+            "resultsContent"
+        );
+
+    const errorBox =
+        document.getElementById(
+            "errorBox"
+        );
+
+    if (empty) {
+        empty.classList.add(
+            "hidden"
+        );
+    }
+
+    if (errorBox) {
+        errorBox.classList.add(
+            "hidden"
+        );
+    }
+
+    if (results) {
+        results.classList.remove(
+            "hidden"
+        );
+    }
+
+    const aiContent =
+        document.getElementById(
+            "aiExplanationContent"
+        );
+
+    if (aiContent) {
+
+        aiContent.innerHTML =
+            "<h3>Validation Successful</h3>" +
+            "<p>" +
+            escapeHtml(
+                data.message ||
+                "Data validation passed successfully."
+            ) +
+            "</p>";
+
+    }
+
+}
+
+
+/* ============================================================
+   ALLOCATION
+   ============================================================ */
+
+function initializeAllocation() {
+
+    const form =
+        document.getElementById(
+            "allocationForm"
+        );
+
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener(
+        "submit",
+        async event => {
+
+            event.preventDefault();
+
+            const button =
+                document.getElementById(
+                    "btnGenerate"
+                );
+
+            const empty =
+                document.getElementById(
+                    "emptyState"
+                );
+
+            const loading =
+                document.getElementById(
+                    "loadingState"
+                );
+
+            const results =
+                document.getElementById(
+                    "resultsContent"
+                );
+
+            const errorBox =
+                document.getElementById(
+                    "errorBox"
+                );
+
+            const weightsTotal =
+                getWeightTotal();
+
+            if (
+                weightsTotal !==
+                100
+            ) {
+
+                displayError(
+                    {
+                        message:
+                            "Scoring weights must total 100%."
+                    },
+                    "Invalid Weights"
+                );
+
+                return;
+            }
+
+            if (empty) {
+                empty.classList.add(
+                    "hidden"
+                );
+            }
+
+            if (results) {
+                results.classList.add(
+                    "hidden"
+                );
+            }
+
+            if (errorBox) {
+                errorBox.classList.add(
+                    "hidden"
+                );
+            }
+
+            if (loading) {
+                loading.classList.remove(
+                    "hidden"
+                );
+            }
+
+            const original =
+                button.innerHTML;
+
+            button.disabled = true;
+
+            button.innerHTML =
+                '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/api/allocate",
+                        {
+                            method: "POST",
+
+                            headers:
+                                getAuthHeaders(),
+
+                            body:
+                                buildAllocationFormData()
+                        }
+                    );
+
+                const data =
+                    await response.json();
+
+                if (
+                    response.status ===
+                    401
+                ) {
+
+                    handleUnauthorized();
+
+                    return;
+                }
+
+                if (!response.ok) {
+
+                    displayError(
+                        data,
+                        "Allocation Failed"
+                    );
+
+                    return;
+                }
+
+                displayAllocationResults(
+                    data
+                );
+
+            } catch (error) {
+
+                console.error(
+                    error
+                );
+
+                displayError(
+                    {
+                        message:
+                            error.message
+                    },
+                    "Allocation Failed"
+                );
+
+            } finally {
+
+                button.disabled = false;
+
+                button.innerHTML =
+                    original;
+
+                if (loading) {
+
+                    loading.classList.add(
+                        "hidden"
+                    );
+
+                }
+
+            }
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   WEIGHT TOTAL HELPER
+   ============================================================ */
+
+function getWeightTotal() {
+
+    const ids = [
+
+        "weightPref",
+        "weightExp",
+        "weightSkill",
+        "weightQual"
+
+    ];
+
+    let total = 0;
+
+    ids.forEach(
+        id => {
+
+            const element =
+                document.getElementById(
+                    id
+                );
+
+            if (element) {
+
+                total +=
+                    Number(
+                        element.value
+                    ) || 0;
+
+            }
+
+        }
+    );
+
+    return total;
+
+}
+
+
+/* ============================================================
+   UNAUTHORIZED
+   ============================================================ */
+
+function handleUnauthorized() {
+
+    localStorage.removeItem(
+        "facultyToken"
+    );
+
+    localStorage.removeItem(
+        "facultyId"
+    );
+
+    facultyToken = null;
+
+    currentFacultyId = null;
+
+    alert(
+        "Your login session has expired. Please login again."
+    );
+
+    showLogin();
+
+}
+
+
+/* ============================================================
+   DISPLAY ERROR
+   ============================================================ */
+
+function displayError(
+    data,
+    title
+) {
+
+    const errorBox =
+        document.getElementById(
+            "errorBox"
+        );
+
+    const errorTitle =
+        document.getElementById(
+            "errorTitle"
+        );
+
+    const errorMessage =
+        document.getElementById(
+            "errorMessage"
+        );
+
+    const errorDetails =
+        document.getElementById(
+            "errorDetails"
+        );
+
+    if (errorBox) {
+
+        errorBox.classList.remove(
+            "hidden"
+        );
+
+    }
+
+    if (errorTitle) {
+
+        errorTitle.textContent =
+            title;
+
+    }
+
+    if (errorMessage) {
+
+        errorMessage.textContent =
+            data.message ||
+            data.detail ||
+            "An error occurred.";
+
+    }
+
+    if (errorDetails) {
+
+        errorDetails.innerHTML = "";
+
+        if (
+            data.details &&
+            Array.isArray(
+                data.details
+            )
+        ) {
+
+            data.details.forEach(
+                detail => {
+
+                    const li =
+                        document.createElement(
+                            "li"
+                        );
+
+                    li.textContent =
+                        typeof detail ===
+                        "string"
+                            ?
+                            detail
+                            :
+                            JSON.stringify(
+                                detail
+                            );
+
+                    errorDetails.appendChild(
+                        li
+                    );
+
+                }
+            );
+
+        }
+
+    }
+
+}
+
+
+/* ============================================================
+   DISPLAY ALLOCATION RESULTS
+   ============================================================ */
+
+function displayAllocationResults(
+    data
+) {
+
+    const results =
+        document.getElementById(
+            "resultsContent"
+        );
+
+    const empty =
+        document.getElementById(
+            "emptyState"
+        );
+
+    if (empty) {
+
+        empty.classList.add(
+            "hidden"
+        );
+
+    }
+
+    if (results) {
+
+        results.classList.remove(
+            "hidden"
+        );
+
+    }
+
+    const summary =
+        data.summary ||
+        data.statistics ||
+        data.metrics ||
+        {};
+
+    setText(
+        "resSections",
+        summary.num_sections ||
+        summary.sections ||
+        data.num_sections ||
+        "-"
+    );
+
+    setText(
+        "resSubjects",
+        summary.num_subjects ||
+        summary.subjects ||
+        data.num_subjects ||
+        "-"
+    );
+
+    setText(
+        "resFacReq",
+        summary.faculty_required_per_subject ||
+        summary.faculty_required ||
+        "-"
+    );
+
+    if (
+        summary.average_score !==
+        undefined
+    ) {
+
+        setText(
+            "resAvgScore",
+            Number(
+                summary.average_score
+            ).toFixed(2)
+        );
+
+    } else {
+
+        setText(
+            "resAvgScore",
+            "-"
+        );
+
+    }
+
+    renderAllocationTables(
+        data
+    );
+
+    renderAIExplanation(
+        data
+    );
+
+    renderExecutionTrace(
+        data
+    );
+
+}
+
+
+/* ============================================================
+   RENDER TABLES
+   ============================================================ */
+
+function renderAllocationTables(
+    data
+) {
+
+    const matrixContainer =
+        document.getElementById(
+            "matrixTableContainer"
+        );
+
+    const facultyContainer =
+        document.getElementById(
+            "facultyTableContainer"
+        );
+
+    const allocation =
+        data.allocation ||
+        data.allocations ||
+        data.result ||
+        [];
+
+    if (
+        matrixContainer &&
+        Array.isArray(allocation) &&
+        allocation.length
+    ) {
+
+        matrixContainer.innerHTML =
+            createTable(
+                allocation
+            );
+
+    } else if (matrixContainer) {
+
+        matrixContainer.innerHTML =
+            "<p>No allocation data available.</p>";
+
+    }
+
+    if (
+        facultyContainer &&
+        Array.isArray(allocation) &&
+        allocation.length
+    ) {
+
+        facultyContainer.innerHTML =
+            createTable(
+                allocation
+            );
+
+    } else if (facultyContainer) {
+
+        facultyContainer.innerHTML =
+            "<p>No faculty data available.</p>";
+
+    }
+
+}
+
+
+/* ============================================================
+   CREATE TABLE
+   ============================================================ */
+
+function createTable(
+    rows
+) {
+
+    if (!rows.length) {
+
+        return (
+            "<p>No allocation data available.</p>"
+        );
+
+    }
+
+    const first =
+        rows[0];
+
+    if (
+        typeof first !==
+            "object" ||
+        first === null
+    ) {
+
+        return (
+            "<pre>" +
+            escapeHtml(
+                JSON.stringify(
+                    rows,
+                    null,
+                    2
+                )
+            ) +
+            "</pre>"
+        );
+
+    }
+
+    const headers =
+        Object.keys(
+            first
+        );
+
+    let html =
+        '<table class="data-table">';
+
+    html +=
+        "<thead><tr>";
+
+    headers.forEach(
+        header => {
+
+            html +=
+                "<th>" +
+                escapeHtml(
+                    formatHeader(
+                        header
+                    )
+                ) +
+                "</th>";
+
+        }
+    );
+
+    html +=
+        "</tr></thead>";
+
+    html +=
+        "<tbody>";
+
+    rows.forEach(
+        row => {
+
+            html +=
+                "<tr>";
+
+            headers.forEach(
+                header => {
+
+                    let value =
+                        row[header];
+
+                    if (
+                        value === null ||
+                        value === undefined
+                    ) {
+
+                        value = "-";
+
+                    }
+
+                    if (
+                        typeof value ===
+                        "object"
+                    ) {
+
+                        value =
+                            JSON.stringify(
+                                value
+                            );
+
+                    }
+
+                    html +=
+                        "<td>" +
+                        escapeHtml(
+                            String(value)
+                        ) +
+                        "</td>";
+
+                }
+            );
+
+            html +=
+                "</tr>";
+
+        }
+    );
+
+    html +=
+        "</tbody></table>";
+
+    return html;
+
+}
+
+
+/* ============================================================
+   AI EXPLANATION
+   ============================================================ */
+
+function renderAIExplanation(
+    data
+) {
+
+    const container =
+        document.getElementById(
+            "aiExplanationContent"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    const explanation =
+        data.ai_explanation ||
+        data.explanation ||
+        data.agent_explanation ||
+        "Allocation completed using the configured constraints and scoring weights.";
+
+    container.innerHTML =
+        "<h3>AI Agent Explanation</h3>" +
+        "<p>" +
+        escapeHtml(
+            typeof explanation ===
+            "string"
+                ?
+                explanation
+                :
+                JSON.stringify(
+                    explanation,
+                    null,
+                    2
+                )
+        ) +
+        "</p>";
+
+}
+
+
+/* ============================================================
+   EXECUTION TRACE
+   ============================================================ */
+
+function renderExecutionTrace(
+    data
+) {
+
+    const container =
+        document.getElementById(
+            "traceTimeline"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    const trace =
+        data.execution_trace ||
+        data.steps ||
+        data.trace ||
+        [];
+
+    if (
+        !Array.isArray(trace) ||
+        !trace.length
+    ) {
+
+        container.innerHTML =
+            "<div class='trace-item'>" +
+            "<span class='trace-number'>1</span>" +
+            "<div>" +
+            "<strong>Allocation completed</strong>" +
+            "<p>Validation → Scoring → Optimization → Excel Export</p>" +
+            "</div>" +
+            "</div>";
+
+        return;
+
+    }
+
+    container.innerHTML = "";
+
+    trace.forEach(
+        (step, index) => {
+
+            const div =
+                document.createElement(
+                    "div"
+                );
+
+            div.className =
+                "trace-item";
+
+            const text =
+                typeof step ===
+                "string"
+                    ?
+                    step
+                    :
+                    JSON.stringify(
+                        step
+                    );
+
+            div.innerHTML =
+                "<span class='trace-number'>" +
+                (index + 1) +
+                "</span>" +
+                "<div>" +
+                "<strong>Step " +
+                (index + 1) +
+                "</strong>" +
+                "<p>" +
+                escapeHtml(
+                    text
+                ) +
+                "</p>" +
+                "</div>";
+
+            container.appendChild(
+                div
+            );
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   TABS
+   ============================================================ */
+
+function initializeTabs() {
+
+    const tabButtons =
+        document.querySelectorAll(
+            ".tab-btn"
+        );
+
+    const tabPanes =
+        document.querySelectorAll(
+            ".tab-pane"
+        );
+
+    tabButtons.forEach(
+        button => {
+
+            button.addEventListener(
+                "click",
+                () => {
+
+                    const target =
+                        button.dataset.tab;
+
+                    tabButtons.forEach(
+                        item => {
+
+                            item.classList.remove(
+                                "active"
+                            );
+
+                        }
+                    );
+
+                    tabPanes.forEach(
+                        pane => {
+
+                            pane.classList.remove(
+                                "active"
+                            );
+
+                        }
+                    );
+
+                    button.classList.add(
+                        "active"
+                    );
+
+                    const targetPane =
+                        document.getElementById(
+                            target
+                        );
+
+                    if (targetPane) {
+
+                        targetPane.classList.add(
+                            "active"
+                        );
+
+                    }
+
+                }
+            );
+
+        }
+    );
+
+}
+
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+
+function setText(
+    id,
+    value
+) {
+
+    const element =
+        document.getElementById(
+            id
+        );
+
+    if (element) {
+
+        element.textContent =
+            value;
+
+    }
+
+}
+
+
+function formatHeader(
+    header
+) {
+
+    return String(header)
+        .replace(
+            /_/g,
+            " "
+        )
+        .replace(
+            /\b\w/g,
+            char =>
+                char.toUpperCase()
+        );
+
+}
+
+
+function escapeHtml(
+    value
+) {
+
+    return String(value)
+        .replace(
+            /&/g,
+            "&amp;"
+        )
+        .replace(
+            /</g,
+            "&lt;"
+        )
+        .replace(
+            />/g,
+            "&gt;"
+        )
+        .replace(
+            /"/g,
+            "&quot;"
+        )
+        .replace(
+            /'/g,
+            "&#039;"
+        );
+
+}
