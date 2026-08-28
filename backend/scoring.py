@@ -1,20 +1,21 @@
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import pandas as pd
 import numpy as np
 
 DEFAULT_WEIGHTS = {
-    "preference": 0.40,
+    "preference": 0.50,
     "experience": 0.30,
-    "skill": 0.20,
+    "skill": 0.10,
     "qualification": 0.10
 }
 
+# Strict preference rank hierarchy (1st preference >> 2nd >> 3rd...)
 PREFERENCE_SCORES = {
     1: 100.0,
-    2: 80.0,
-    3: 60.0,
-    4: 40.0,
-    5: 20.0
+    2: 60.0,
+    3: 40.0,
+    4: 20.0,
+    5: 10.0
 }
 
 SKILL_SCORES = {
@@ -28,8 +29,9 @@ def get_preference_score(faculty_row: pd.Series, subject: str) -> Tuple[float, O
     """Returns (score, preference_rank)."""
     for rank in range(1, 6):
         pref_col = f"Preference_{rank}"
-        if pref_col in faculty_row and str(faculty_row[pref_col]).strip().lower() == subject.strip().lower():
-            return PREFERENCE_SCORES[rank], rank
+        if pref_col in faculty_row and faculty_row[pref_col] is not None:
+            if str(faculty_row[pref_col]).strip().lower() == subject.strip().lower():
+                return PREFERENCE_SCORES[rank], rank
     return 0.0, None
 
 def get_skill_score(skill_level: Optional[str]) -> float:
@@ -50,6 +52,36 @@ def get_qualification_score(qualification: Optional[str]) -> float:
         return 60.0
     return 40.0
 
+def calculate_least_preferred_subjects(pref_df: pd.DataFrame) -> Dict[str, float]:
+    """
+    Computes an 'unpopularity index' (0 to 100) for each subject based on faculty preferences.
+    Higher index = less preferred overall by faculty.
+    """
+    pref_counts = {} # subj -> total preference weight
+    total_fac = len(pref_df)
+    
+    if total_fac == 0:
+        return {}
+
+    for _, row in pref_df.iterrows():
+        for rank in range(1, 6):
+            col = f"Preference_{rank}"
+            if col in row and row[col]:
+                s = str(row[col]).strip()
+                # 1st pref gives 5 pts, 2nd 4 pts...
+                weight = 6 - rank
+                pref_counts[s] = pref_counts.get(s, 0) + weight
+
+    max_possible = total_fac * 5.0
+    unpopularity_map = {}
+    for subj, total_pts in pref_counts.items():
+        # Inverse score: less points = higher unpopularity
+        pop_ratio = total_pts / max_possible if max_possible > 0 else 1.0
+        unpop_index = round((1.0 - pop_ratio) * 100.0, 2)
+        unpopularity_map[subj] = unpop_index
+
+    return unpopularity_map
+
 def normalize_experience_scores(exp_df: pd.DataFrame) -> Dict[Tuple[str, str], float]:
     """
     Normalizes experience years to 0-100 per subject.
@@ -59,7 +91,6 @@ def normalize_experience_scores(exp_df: pd.DataFrame) -> Dict[Tuple[str, str], f
     if exp_df.empty:
         return exp_scores
 
-    # Group by subject to find max experience per subject
     max_exp_per_subject = exp_df.groupby("Subject")["Experience_Years"].max().to_dict()
 
     for _, row in exp_df.iterrows():
@@ -83,12 +114,10 @@ def calculate_compatibility_scores(
     weights: Optional[Dict[str, float]] = None
 ) -> Dict[str, Any]:
     """
-    Computes compatibility score for every (Faculty_ID, Subject) pair present in experience.
-    Returns detailed dictionary containing score breakdown and matrix.
+    Computes compatibility score for every (Faculty_ID, Subject) pair.
     """
     w = weights if weights else DEFAULT_WEIGHTS.copy()
 
-    # Normalize weights so they sum to 1.0
     total_w = sum(w.values())
     if total_w > 0:
         w = {k: v / total_w for k, v in w.items()}
@@ -96,10 +125,9 @@ def calculate_compatibility_scores(
         w = DEFAULT_WEIGHTS.copy()
 
     exp_normalized = normalize_experience_scores(exp_df)
-    
-    # Create faculty map from preferences
+    unpopular_map = calculate_least_preferred_subjects(pref_df)
     pref_map = {str(row["Faculty_ID"]).strip(): row for _, row in pref_df.iterrows()}
-    
+
     score_records = []
     score_matrix = {} # (fac_id, subject) -> float score
 
@@ -109,6 +137,8 @@ def calculate_compatibility_scores(
 
         fac_pref_row = pref_map.get(fac_id)
         fac_name = fac_pref_row["Faculty_Name"] if (fac_pref_row is not None and "Faculty_Name" in fac_pref_row) else fac_id
+        designation = fac_pref_row.get("Designation", "Professor") if fac_pref_row is not None else "Professor"
+        role = fac_pref_row.get("Role", "Faculty") if fac_pref_row is not None else "Faculty"
 
         # 1. Preference score
         if fac_pref_row is not None:
@@ -128,20 +158,22 @@ def calculate_compatibility_scores(
         qual_str = str(exp_row.get("Qualification", ""))
         qual_score = get_qualification_score(qual_str)
 
-        # Final Score
-        final_score = (
+        # Weighted base score
+        base_score = (
             w["preference"] * pref_score +
             w["experience"] * exp_score +
             w["skill"] * skill_score +
             w["qualification"] * qual_score
         )
-        final_score = round(final_score, 2)
 
+        final_score = round(base_score, 2)
         score_matrix[(fac_id, subject)] = final_score
 
         score_records.append({
             "Faculty_ID": fac_id,
             "Faculty_Name": fac_name,
+            "Designation": designation,
+            "Role": role,
             "Subject": subject,
             "Preference_Rank": pref_rank if pref_rank else "Unlisted",
             "Preference_Score": pref_score,
@@ -155,9 +187,10 @@ def calculate_compatibility_scores(
         })
 
     scores_df = pd.DataFrame(score_records)
-    
+
     return {
         "weights_used": w,
         "score_matrix": score_matrix,
-        "scores_df": scores_df
+        "scores_df": scores_df,
+        "unpopular_subjects": unpopular_map
     }

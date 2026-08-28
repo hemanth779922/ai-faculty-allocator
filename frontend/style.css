@@ -761,3 +761,45 @@ tr:hover {
     font-size: 12px;
     color: var(--text-muted);
 }
+
+/* Designation Rules Card */
+.designation-rules-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 16px;
+}
+
+.rules-header {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+}
+
+.rule-chip {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(30, 41, 59, 0.8);
+    color: var(--text-main);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rule-chip.dean { border-left: 3px solid #10b981; }
+.rule-chip.hod { border-left: 3px solid #06b6d4; }
+.rule-chip.assoc { border-left: 3px solid #3b82f6; }
+.rule-chip.asst { border-left: 3px solid #8b5cf6; }
+

@@ -77,6 +77,45 @@
                                 <input type="number" id="maxSubjectsPerFaculty" value="1" min="1" required>
                             </div>
                         </div>
+
+                        <!-- Configurable Section Limits for Deans and HODs -->
+                        <div class="form-group">
+                            <label for="deanMaxSections">Dean Max Sections</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-user-tie"></i>
+                                <input type="number" id="deanMaxSections" value="2" min="1" max="5" required title="Max sections assigned to Deans (4-6 hrs)">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="hodMaxSections">HOD Max Sections</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-user-shield"></i>
+                                <input type="number" id="hodMaxSections" value="3" min="1" max="5" required title="Max sections assigned to HODs (10-12 hrs)">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="highExpThreshold">High Exp. Threshold (Yrs)</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-award"></i>
+                                <input type="number" id="highExpThreshold" value="8" min="1" max="30" step="0.5" required title="Min teaching experience in a course to trigger 2+1 section split">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Workload Target Guidelines Box -->
+                    <div class="designation-rules-card">
+                        <div class="rules-header"><i class="fa-solid fa-clock-rotate-left"></i> Workload & Experienced Faculty Rules</div>
+                        <div class="rules-grid">
+                            <span class="rule-chip dean">Dean: <strong>4–6 hrs/wk</strong></span>
+                            <span class="rule-chip hod">HOD: <strong>10–12 hrs/wk</strong></span>
+                            <span class="rule-chip assoc">Assoc. Prof: <strong>14–16 hrs/wk</strong></span>
+                            <span class="rule-chip asst">Asst. Prof: <strong>16–18 hrs/wk</strong></span>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 0.78rem; color: #64748b; line-height: 1.3;">
+                            <i class="fa-solid fa-star" style="color: #f59e0b;"></i> <strong>High-Exp Faculty Rule:</strong> Faculty with $\ge$ <span id="lblExpThreshold">8</span> yrs exp get <strong>2 sections</strong> in Course 1 (highest exp) + <strong>1 section</strong> in Course 2 (2nd highest exp).
+                        </div>
                     </div>
 
                     <!-- Auto-Calculated Metric Badge -->
@@ -122,7 +161,20 @@
                     <div class="upload-section">
                         <h3><i class="fa-solid fa-file-upload"></i> Excel Data Sources</h3>
                         
-                        <!-- File 1: Preferences -->
+                        <!-- File 1: Course Details (L-T-P-C) -->
+                        <div class="dropzone" id="dropzoneCourse">
+                            <input type="file" id="fileCourse" accept=".xlsx, .xls" hidden>
+                            <div class="dropzone-content">
+                                <i class="fa-solid fa-table drop-icon"></i>
+                                <div class="drop-text">
+                                    <strong>Course Details (L-T-P-C) Excel</strong>
+                                    <span>Drag & drop or <a href="#" class="browse-link" onclick="document.getElementById('fileCourse').click(); return false;">browse</a></span>
+                                    <small id="nameCourse" class="file-name">Using default course_details.xlsx</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- File 2: Preferences -->
                         <div class="dropzone" id="dropzonePref">
                             <input type="file" id="filePref" accept=".xlsx, .xls" hidden>
                             <div class="dropzone-content">
@@ -130,12 +182,12 @@
                                 <div class="drop-text">
                                     <strong>Faculty Preference Excel</strong>
                                     <span>Drag & drop or <a href="#" class="browse-link" onclick="document.getElementById('filePref').click(); return false;">browse</a></span>
-                                    <small id="namePref" class="file-name">Using default sample_preferences.xlsx</small>
+                                    <small id="namePref" class="file-name">Using default faculty_sample_combined.xlsx</small>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- File 2: Experience & Qualification -->
+                        <!-- File 3: Experience & Qualification -->
                         <div class="dropzone" id="dropzoneExp">
                             <input type="file" id="fileExp" accept=".xlsx, .xls" hidden>
                             <div class="dropzone-content">
@@ -143,11 +195,12 @@
                                 <div class="drop-text">
                                     <strong>Qualification & Experience Excel</strong>
                                     <span>Drag & drop or <a href="#" class="browse-link" onclick="document.getElementById('fileExp').click(); return false;">browse</a></span>
-                                    <small id="nameExp" class="file-name">Using default sample_experience.xlsx</small>
+                                    <small id="nameExp" class="file-name">Using default faculty_sample_combined.xlsx</small>
                                 </div>
                             </div>
                         </div>
                     </div>
+
 
                     <!-- Action Buttons -->
                     <div class="btn-group">

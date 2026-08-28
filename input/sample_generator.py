@@ -4,107 +4,300 @@ import pandas as pd
 def generate_sample_files(output_dir: str = "input"):
     os.makedirs(output_dir, exist_ok=True)
     
-    # 1. Faculty Preferences (20 Faculty members)
-    preferences_data = [
-        {"Faculty_ID": "F001", "Faculty_Name": "Dr. Ravi Sharma", "Preference_1": "ML", "Preference_2": "AI", "Preference_3": "DBMS", "Preference_4": "Python", "Preference_5": "Cloud"},
-        {"Faculty_ID": "F002", "Faculty_Name": "Prof. Kumar Swamy", "Preference_1": "DBMS", "Preference_2": "AI", "Preference_3": "ML", "Preference_4": "Python", "Preference_5": "Cloud"},
-        {"Faculty_ID": "F003", "Faculty_Name": "Dr. Priya Verma", "Preference_1": "AI", "Preference_2": "ML", "Preference_3": "Python", "Preference_4": "DBMS", "Preference_5": "Cloud"},
-        {"Faculty_ID": "F004", "Faculty_Name": "Dr. Anish Reddy", "Preference_1": "Python", "Preference_2": "Cloud", "Preference_3": "ML", "Preference_4": "AI", "Preference_5": "DBMS"},
-        {"Faculty_ID": "F005", "Faculty_Name": "Prof. Sunita Gupta", "Preference_1": "Cloud", "Preference_2": "Python", "Preference_3": "DBMS", "Preference_4": "ML", "Preference_5": "AI"},
-        {"Faculty_ID": "F006", "Faculty_Name": "Dr. Rajesh Iyer", "Preference_1": "ML", "Preference_2": "Python", "Preference_3": "AI", "Preference_4": "Cloud", "Preference_5": "DBMS"},
-        {"Faculty_ID": "F007", "Faculty_Name": "Prof. Meena Patel", "Preference_1": "DBMS", "Preference_2": "Cloud", "Preference_3": "Python", "Preference_4": "ML", "Preference_5": "AI"},
-        {"Faculty_ID": "F008", "Faculty_Name": "Dr. Vikram Singh", "Preference_1": "Cloud", "Preference_2": "ML", "Preference_3": "AI", "Preference_4": "Python", "Preference_5": "DBMS"},
-        {"Faculty_ID": "F009", "Faculty_Name": "Dr. Lakshmi N", "Preference_1": "AI", "Preference_2": "DBMS", "Preference_3": "ML", "Preference_4": "Cloud", "Preference_5": "Python"},
-        {"Faculty_ID": "F010", "Faculty_Name": "Prof. Suresh Kumar", "Preference_1": "Python", "Preference_2": "DBMS", "Preference_3": "Cloud", "Preference_4": "AI", "Preference_5": "ML"},
-        {"Faculty_ID": "F011", "Faculty_Name": "Dr. Kavita Roy", "Preference_1": "ML", "Preference_2": "AI", "Preference_3": "Cloud", "Preference_4": "Python", "Preference_5": "DBMS"},
-        {"Faculty_ID": "F012", "Faculty_Name": "Prof. Arjun Nair", "Preference_1": "DBMS", "Preference_2": "ML", "Preference_3": "Python", "Preference_4": "AI", "Preference_5": "Cloud"},
-        {"Faculty_ID": "F013", "Faculty_Name": "Dr. Sneha Hegde", "Preference_1": "AI", "Preference_2": "Python", "Preference_3": "Cloud", "Preference_4": "ML", "Preference_5": "DBMS"},
-        {"Faculty_ID": "F014", "Faculty_Name": "Dr. Manoj Joshi", "Preference_1": "Cloud", "Preference_2": "DBMS", "Preference_3": "ML", "Preference_4": "AI", "Preference_5": "Python"},
-        {"Faculty_ID": "F015", "Faculty_Name": "Prof. Deepa Rao", "Preference_1": "Python", "Preference_2": "AI", "Preference_3": "ML", "Preference_4": "Cloud", "Preference_5": "DBMS"},
-        {"Faculty_ID": "F016", "Faculty_Name": "Dr. Sanjay Deshmukh", "Preference_1": "ML", "Preference_2": "DBMS", "Preference_3": "AI", "Preference_4": "Python", "Preference_5": "Cloud"},
-        {"Faculty_ID": "F017", "Faculty_Name": "Prof. Divya K", "Preference_1": "DBMS", "Preference_2": "AI", "Preference_3": "Cloud", "Preference_4": "ML", "Preference_5": "Python"},
-        {"Faculty_ID": "F018", "Faculty_Name": "Dr. Rohit Agarwal", "Preference_1": "AI", "Preference_2": "Cloud", "Preference_3": "Python", "Preference_4": "DBMS", "Preference_5": "ML"},
-        {"Faculty_ID": "F019", "Faculty_Name": "Dr. Pooja Sharma", "Preference_1": "Python", "Preference_2": "ML", "Preference_3": "DBMS", "Preference_4": "AI", "Preference_5": "Cloud"},
-        {"Faculty_ID": "F020", "Faculty_Name": "Prof. Amit Saxena", "Preference_1": "Cloud", "Preference_2": "AI", "Preference_3": "Python", "Preference_4": "ML", "Preference_5": "DBMS"},
+    # 1. Course Details Dataset with L-T-P-C structure matching user's specification
+    course_sample_data = [
+        {"Courses": "Quantitative Aptitude & Logical Reasoning", "L-T-P-C": "1-2-0-2"},
+        {"Courses": "Deep Learning", "L-T-P-C": "3-0-2-4"},
+        {"Courses": "Web Technologies", "L-T-P-C": "2-0-4-4"},
+        {"Courses": "Inter Departmental Project with Agentic Tools", "L-T-P-C": "0-0-2-1"},
+        {"Courses": "Machine Learning Operations (DE-2)", "L-T-P-C": "2-0-2-3"},
+        {"Courses": "Computer Vision (DE-2)", "L-T-P-C": "3-0-2-4"}
+    ]
+    course_df = pd.DataFrame(course_sample_data)
+    course_path = os.path.join(output_dir, "course_details.xlsx")
+    course_df.to_excel(course_path, index=False)
+
+    # 2. Combined Wide Format Excel Dataset matching user's input specification
+    wide_sample_data = [
+        {
+            "Faculty Name": "Dr. M. Venkateswarlu",
+            "Designation": "Professor & Dean",
+            "Additional Duties": "Dean",
+            "Qualification": "PhD CSE",
+            "Course Preference 1": "Deep Learning", "Experience in Course 1": 12,
+            "Course Preference 2": "Computer Vision (DE-2)", "Experience in Course 2": 10,
+            "Course Preference 3": "Web Technologies", "Experience in Course 3": 8,
+            "Course Preference 4": "Machine Learning Operations (DE-2)", "Experience in Course 4": 5,
+            "Course Preference 5": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 5": 3
+        },
+        {
+            "Faculty Name": "Dr. M. Sreenivasa Rao",
+            "Designation": "Professor & HOD",
+            "Additional Duties": "HOD",
+            "Qualification": "PhD AI",
+            "Course Preference 1": "Computer Vision (DE-2)", "Experience in Course 1": 11,
+            "Course Preference 2": "Deep Learning", "Experience in Course 2": 9,
+            "Course Preference 3": "Machine Learning Operations (DE-2)", "Experience in Course 3": 7,
+            "Course Preference 4": "Web Technologies", "Experience in Course 4": 6,
+            "Course Preference 5": "Inter Departmental Project with Agentic Tools", "Experience in Course 5": 4
+        },
+        {
+            "Faculty Name": "Dr. D. Arban Das",
+            "Designation": "Professor & Vice Dean",
+            "Additional Duties": "Vice Dean",
+            "Qualification": "PhD CSE",
+            "Course Preference 1": "Web Technologies", "Experience in Course 1": 10,
+            "Course Preference 2": "Machine Learning Operations (DE-2)", "Experience in Course 2": 8,
+            "Course Preference 3": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 3": 6,
+            "Course Preference 4": "Deep Learning", "Experience in Course 4": 4,
+            "Course Preference 5": "Computer Vision (DE-2)", "Experience in Course 5": 2
+        },
+        {
+            "Faculty Name": "Dr. Siva",
+            "Designation": "Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD CSE",
+            "Course Preference 1": "Deep Learning", "Experience in Course 1": 10,
+            "Course Preference 2": "Computer Vision (DE-2)", "Experience in Course 2": 7,
+            "Course Preference 3": "Web Technologies", "Experience in Course 3": 5,
+            "Course Preference 4": "Machine Learning Operations (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 5": 2
+        },
+        {
+            "Faculty Name": "Dr. Priya Verma",
+            "Designation": "Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD CSE",
+            "Course Preference 1": "Deep Learning", "Experience in Course 1": 9,
+            "Course Preference 2": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 2": 8,
+            "Course Preference 3": "Computer Vision (DE-2)", "Experience in Course 3": 6,
+            "Course Preference 4": "Web Technologies", "Experience in Course 4": 4,
+            "Course Preference 5": "Machine Learning Operations (DE-2)", "Experience in Course 5": 2
+        },
+        {
+            "Faculty Name": "Prof. Kumar Swamy",
+            "Designation": "Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD DBMS",
+            "Course Preference 1": "Web Technologies", "Experience in Course 1": 10,
+            "Course Preference 2": "Machine Learning Operations (DE-2)", "Experience in Course 2": 7,
+            "Course Preference 3": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 3": 5,
+            "Course Preference 4": "Computer Vision (DE-2)", "Experience in Course 4": 3,
+            "Course Preference 5": "Deep Learning", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Anish Reddy",
+            "Designation": "Associate Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech CSE",
+            "Course Preference 1": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 1": 7,
+            "Course Preference 2": "Machine Learning Operations (DE-2)", "Experience in Course 2": 6,
+            "Course Preference 3": "Deep Learning", "Experience in Course 3": 4,
+            "Course Preference 4": "Computer Vision (DE-2)", "Experience in Course 4": 3,
+            "Course Preference 5": "Web Technologies", "Experience in Course 5": 2
+        },
+        {
+            "Faculty Name": "Prof. Sunita Gupta",
+            "Designation": "Associate Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech Cloud",
+            "Course Preference 1": "Machine Learning Operations (DE-2)", "Experience in Course 1": 8,
+            "Course Preference 2": "Web Technologies", "Experience in Course 2": 6,
+            "Course Preference 3": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 3": 5,
+            "Course Preference 4": "Deep Learning", "Experience in Course 4": 2,
+            "Course Preference 5": "Computer Vision (DE-2)", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Rajesh Iyer",
+            "Designation": "Associate Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD Data Science",
+            "Course Preference 1": "Deep Learning", "Experience in Course 1": 7,
+            "Course Preference 2": "Computer Vision (DE-2)", "Experience in Course 2": 6,
+            "Course Preference 3": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 3": 5,
+            "Course Preference 4": "Machine Learning Operations (DE-2)", "Experience in Course 4": 3,
+            "Course Preference 5": "Web Technologies", "Experience in Course 5": 2
+        },
+        {
+            "Faculty Name": "Prof. Meena Patel",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech CSE",
+            "Course Preference 1": "Web Technologies", "Experience in Course 1": 5,
+            "Course Preference 2": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 2": 4,
+            "Course Preference 3": "Machine Learning Operations (DE-2)", "Experience in Course 3": 3,
+            "Course Preference 4": "Deep Learning", "Experience in Course 4": 2,
+            "Course Preference 5": "Computer Vision (DE-2)", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Vikram Singh",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD IT",
+            "Course Preference 1": "Machine Learning Operations (DE-2)", "Experience in Course 1": 6,
+            "Course Preference 2": "Deep Learning", "Experience in Course 2": 4,
+            "Course Preference 3": "Computer Vision (DE-2)", "Experience in Course 3": 3,
+            "Course Preference 4": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 4": 2,
+            "Course Preference 5": "Web Technologies", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Lakshmi N",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD AI",
+            "Course Preference 1": "Computer Vision (DE-2)", "Experience in Course 1": 6,
+            "Course Preference 2": "Web Technologies", "Experience in Course 2": 4,
+            "Course Preference 3": "Deep Learning", "Experience in Course 3": 3,
+            "Course Preference 4": "Machine Learning Operations (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Prof. Suresh Kumar",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech CSE",
+            "Course Preference 1": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 1": 5,
+            "Course Preference 2": "Web Technologies", "Experience in Course 2": 4,
+            "Course Preference 3": "Machine Learning Operations (DE-2)", "Experience in Course 3": 3,
+            "Course Preference 4": "Computer Vision (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Deep Learning", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Kavita Sharma",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD CSE",
+            "Course Preference 1": "Deep Learning", "Experience in Course 1": 6,
+            "Course Preference 2": "Computer Vision (DE-2)", "Experience in Course 2": 5,
+            "Course Preference 3": "Web Technologies", "Experience in Course 3": 3,
+            "Course Preference 4": "Machine Learning Operations (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Prof. Ramesh Babu",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech AI",
+            "Course Preference 1": "Computer Vision (DE-2)", "Experience in Course 1": 5,
+            "Course Preference 2": "Deep Learning", "Experience in Course 2": 4,
+            "Course Preference 3": "Machine Learning Operations (DE-2)", "Experience in Course 3": 3,
+            "Course Preference 4": "Web Technologies", "Experience in Course 4": 2,
+            "Course Preference 5": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Neha Kulkarni",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD Data Science",
+            "Course Preference 1": "Web Technologies", "Experience in Course 1": 6,
+            "Course Preference 2": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 2": 5,
+            "Course Preference 3": "Deep Learning", "Experience in Course 3": 3,
+            "Course Preference 4": "Computer Vision (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Machine Learning Operations (DE-2)", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Prof. Amit Shah",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech Cloud",
+            "Course Preference 1": "Machine Learning Operations (DE-2)", "Experience in Course 1": 5,
+            "Course Preference 2": "Web Technologies", "Experience in Course 2": 4,
+            "Course Preference 3": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 3": 3,
+            "Course Preference 4": "Deep Learning", "Experience in Course 4": 2,
+            "Course Preference 5": "Computer Vision (DE-2)", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Geeta Nair",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD IT",
+            "Course Preference 1": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 1": 6,
+            "Course Preference 2": "Machine Learning Operations (DE-2)", "Experience in Course 2": 4,
+            "Course Preference 3": "Computer Vision (DE-2)", "Experience in Course 3": 3,
+            "Course Preference 4": "Deep Learning", "Experience in Course 4": 2,
+            "Course Preference 5": "Web Technologies", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Prof. Nitin Desai",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech CSE",
+            "Course Preference 1": "Deep Learning", "Experience in Course 1": 4,
+            "Course Preference 2": "Web Technologies", "Experience in Course 2": 3,
+            "Course Preference 3": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 3": 2,
+            "Course Preference 4": "Computer Vision (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Machine Learning Operations (DE-2)", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Sunita Rao",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD CSE",
+            "Course Preference 1": "Computer Vision (DE-2)", "Experience in Course 1": 5,
+            "Course Preference 2": "Deep Learning", "Experience in Course 2": 4,
+            "Course Preference 3": "Web Technologies", "Experience in Course 3": 3,
+            "Course Preference 4": "Machine Learning Operations (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Dr. Pooja Sharma",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "PhD AI",
+            "Course Preference 1": "Inter Departmental Project with Agentic Tools", "Experience in Course 1": 6,
+            "Course Preference 2": "Machine Learning Operations (DE-2)", "Experience in Course 2": 5,
+            "Course Preference 3": "Deep Learning", "Experience in Course 3": 4,
+            "Course Preference 4": "Computer Vision (DE-2)", "Experience in Course 4": 2,
+            "Course Preference 5": "Web Technologies", "Experience in Course 5": 1
+        },
+        {
+            "Faculty Name": "Prof. Alok Kumar",
+            "Designation": "Assistant Professor",
+            "Additional Duties": "None",
+            "Qualification": "M.Tech CSE",
+            "Course Preference 1": "Inter Departmental Project with Agentic Tools", "Experience in Course 1": 5,
+            "Course Preference 2": "Quantitative Aptitude & Logical Reasoning", "Experience in Course 2": 4,
+            "Course Preference 3": "Web Technologies", "Experience in Course 3": 3,
+            "Course Preference 4": "Deep Learning", "Experience in Course 4": 2,
+            "Course Preference 5": "Computer Vision (DE-2)", "Experience in Course 5": 1
+        }
     ]
 
-    # 2. Faculty Experience & Qualification
-    experience_data = [
-        # F001
-        {"Faculty_ID": "F001", "Subject": "ML", "Qualification": "PhD CSE", "Skill_Level": "Expert", "Experience_Years": 8},
-        {"Faculty_ID": "F001", "Subject": "AI", "Qualification": "PhD CSE", "Skill_Level": "Advanced", "Experience_Years": 5},
-        {"Faculty_ID": "F001", "Subject": "Python", "Qualification": "PhD CSE", "Skill_Level": "Intermediate", "Experience_Years": 4},
-        # F002
-        {"Faculty_ID": "F002", "Subject": "DBMS", "Qualification": "PhD CSE", "Skill_Level": "Expert", "Experience_Years": 10},
-        {"Faculty_ID": "F002", "Subject": "AI", "Qualification": "PhD CSE", "Skill_Level": "Intermediate", "Experience_Years": 3},
-        {"Faculty_ID": "F002", "Subject": "ML", "Qualification": "PhD CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F003
-        {"Faculty_ID": "F003", "Subject": "AI", "Qualification": "M.Tech AI", "Skill_Level": "Expert", "Experience_Years": 7},
-        {"Faculty_ID": "F003", "Subject": "ML", "Qualification": "M.Tech AI", "Skill_Level": "Expert", "Experience_Years": 6},
-        {"Faculty_ID": "F003", "Subject": "Python", "Qualification": "M.Tech AI", "Skill_Level": "Advanced", "Experience_Years": 5},
-        # F004
-        {"Faculty_ID": "F004", "Subject": "Python", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 6},
-        {"Faculty_ID": "F004", "Subject": "Cloud", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F005
-        {"Faculty_ID": "F005", "Subject": "Cloud", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 9},
-        {"Faculty_ID": "F005", "Subject": "Python", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 5},
-        {"Faculty_ID": "F005", "Subject": "DBMS", "Qualification": "M.Tech CSE", "Skill_Level": "Intermediate", "Experience_Years": 3},
-        # F006
-        {"Faculty_ID": "F006", "Subject": "ML", "Qualification": "PhD Data Science", "Skill_Level": "Expert", "Experience_Years": 7},
-        {"Faculty_ID": "F006", "Subject": "Python", "Qualification": "PhD Data Science", "Skill_Level": "Advanced", "Experience_Years": 5},
-        # F007
-        {"Faculty_ID": "F007", "Subject": "DBMS", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 8},
-        {"Faculty_ID": "F007", "Subject": "Cloud", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F008
-        {"Faculty_ID": "F008", "Subject": "Cloud", "Qualification": "PhD IT", "Skill_Level": "Expert", "Experience_Years": 8},
-        {"Faculty_ID": "F008", "Subject": "ML", "Qualification": "PhD IT", "Skill_Level": "Intermediate", "Experience_Years": 3},
-        # F009
-        {"Faculty_ID": "F009", "Subject": "AI", "Qualification": "PhD AI", "Skill_Level": "Expert", "Experience_Years": 9},
-        {"Faculty_ID": "F009", "Subject": "DBMS", "Qualification": "PhD AI", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F010
-        {"Faculty_ID": "F010", "Subject": "Python", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 7},
-        {"Faculty_ID": "F010", "Subject": "DBMS", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F011
-        {"Faculty_ID": "F011", "Subject": "ML", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 6},
-        {"Faculty_ID": "F011", "Subject": "AI", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F012
-        {"Faculty_ID": "F012", "Subject": "DBMS", "Qualification": "PhD CSE", "Skill_Level": "Expert", "Experience_Years": 9},
-        {"Faculty_ID": "F012", "Subject": "ML", "Qualification": "PhD CSE", "Skill_Level": "Advanced", "Experience_Years": 5},
-        # F013
-        {"Faculty_ID": "F013", "Subject": "AI", "Qualification": "M.Tech AI", "Skill_Level": "Expert", "Experience_Years": 5},
-        {"Faculty_ID": "F013", "Subject": "Python", "Qualification": "M.Tech AI", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F014
-        {"Faculty_ID": "F014", "Subject": "Cloud", "Qualification": "PhD CSE", "Skill_Level": "Expert", "Experience_Years": 7},
-        {"Faculty_ID": "F014", "Subject": "DBMS", "Qualification": "PhD CSE", "Skill_Level": "Advanced", "Experience_Years": 5},
-        # F015
-        {"Faculty_ID": "F015", "Subject": "Python", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 8},
-        {"Faculty_ID": "F015", "Subject": "AI", "Qualification": "M.Tech CSE", "Skill_Level": "Intermediate", "Experience_Years": 3},
-        # F016
-        {"Faculty_ID": "F016", "Subject": "ML", "Qualification": "PhD CSE", "Skill_Level": "Expert", "Experience_Years": 10},
-        {"Faculty_ID": "F016", "Subject": "DBMS", "Qualification": "PhD CSE", "Skill_Level": "Advanced", "Experience_Years": 6},
-        # F017
-        {"Faculty_ID": "F017", "Subject": "DBMS", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 7},
-        {"Faculty_ID": "F017", "Subject": "AI", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F018
-        {"Faculty_ID": "F018", "Subject": "AI", "Qualification": "PhD AI", "Skill_Level": "Expert", "Experience_Years": 8},
-        {"Faculty_ID": "F018", "Subject": "Cloud", "Qualification": "PhD AI", "Skill_Level": "Advanced", "Experience_Years": 5},
-        # F019
-        {"Faculty_ID": "F019", "Subject": "Python", "Qualification": "M.Tech Data Science", "Skill_Level": "Expert", "Experience_Years": 6},
-        {"Faculty_ID": "F019", "Subject": "ML", "Qualification": "M.Tech Data Science", "Skill_Level": "Advanced", "Experience_Years": 4},
-        # F020
-        {"Faculty_ID": "F020", "Subject": "Cloud", "Qualification": "M.Tech CSE", "Skill_Level": "Expert", "Experience_Years": 7},
-        {"Faculty_ID": "F020", "Subject": "AI", "Qualification": "M.Tech CSE", "Skill_Level": "Advanced", "Experience_Years": 4},
-    ]
-
-    pref_df = pd.DataFrame(preferences_data)
-    exp_df = pd.DataFrame(experience_data)
-
+    wide_df = pd.DataFrame(wide_sample_data)
+    wide_path = os.path.join(output_dir, "faculty_sample_combined.xlsx")
     pref_path = os.path.join(output_dir, "faculty_preferences.xlsx")
     exp_path = os.path.join(output_dir, "faculty_experience.xlsx")
 
-    pref_df.to_excel(pref_path, index=False)
-    exp_df.to_excel(exp_path, index=False)
-    print(f"Sample files generated at {pref_path} and {exp_path}")
+    # Save wide format sample
+    wide_df.to_excel(wide_path, index=False)
+    
+    # Save standard preferences & experience breakdown for backward compatibility
+    pref_rows = []
+    exp_rows = []
+    for idx, row in wide_df.iterrows():
+        fac_id = f"F{idx+1:03d}"
+        pref_item = {
+            "Faculty_ID": fac_id,
+            "Faculty_Name": row["Faculty Name"],
+            "Designation": row["Designation"],
+            "Additional_Duties": row.get("Additional Duties", "None"),
+            "Qualification": row["Qualification"]
+        }
+        for r in range(1, 6):
+            pref_item[f"Preference_{r}"] = row[f"Course Preference {r}"]
+            exp_rows.append({
+                "Faculty_ID": fac_id,
+                "Subject": row[f"Course Preference {r}"],
+                "Qualification": row["Qualification"],
+                "Skill_Level": "Expert" if row[f"Experience in Course {r}"] >= 8 else ("Advanced" if row[f"Experience in Course {r}"] >= 5 else "Intermediate"),
+                "Experience_Years": row[f"Experience in Course {r}"]
+            })
+        pref_rows.append(pref_item)
+
+    pd.DataFrame(pref_rows).to_excel(pref_path, index=False)
+    pd.DataFrame(exp_rows).to_excel(exp_path, index=False)
+    print(f"Sample files generated at {course_path} and {wide_path}")
 
 if __name__ == "__main__":
     generate_sample_files()
+

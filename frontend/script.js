@@ -4,6 +4,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const numSubjectsInput = document.getElementById('numSubjects');
     const sectionsPerFacultyInput = document.getElementById('sectionsPerFaculty');
     const maxSubjectsInput = document.getElementById('maxSubjectsPerFaculty');
+    const deanMaxSectionsInput = document.getElementById('deanMaxSections');
+    const hodMaxSectionsInput = document.getElementById('hodMaxSections');
+    const highExpThresholdInput = document.getElementById('highExpThreshold');
+    const lblExpThreshold = document.getElementById('lblExpThreshold');
+
+    if (highExpThresholdInput && lblExpThreshold) {
+        highExpThresholdInput.addEventListener('input', () => {
+            lblExpThreshold.textContent = highExpThresholdInput.value;
+        });
+    }
 
     const calcFacultyRequired = document.getElementById('calcFacultyRequired');
     const calcFormula = document.getElementById('calcFormula');
@@ -20,10 +30,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const valSkill = document.getElementById('valSkill');
     const valQual = document.getElementById('valQual');
 
+    const fileCourse = document.getElementById('fileCourse');
     const filePref = document.getElementById('filePref');
     const fileExp = document.getElementById('fileExp');
+    const nameCourse = document.getElementById('nameCourse');
     const namePref = document.getElementById('namePref');
     const nameExp = document.getElementById('nameExp');
+    const dropzoneCourse = document.getElementById('dropzoneCourse');
     const dropzonePref = document.getElementById('dropzonePref');
     const dropzoneExp = document.getElementById('dropzoneExp');
 
@@ -99,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Dropzone File Pickers & Drag-Drop
     function setupDropzone(dropzone, input, nameLabel, defaultText) {
+        if (!dropzone || !input) return;
         dropzone.addEventListener('click', (e) => {
             if (e.target.tagName !== 'A') {
                 input.click();
@@ -140,8 +154,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    setupDropzone(dropzonePref, filePref, namePref, 'Using default sample_preferences.xlsx');
-    setupDropzone(dropzoneExp, fileExp, nameExp, 'Using default sample_experience.xlsx');
+    setupDropzone(dropzoneCourse, fileCourse, nameCourse, 'Using default course_details.xlsx');
+    setupDropzone(dropzonePref, filePref, namePref, 'Using default faculty_sample_combined.xlsx');
+    setupDropzone(dropzoneExp, fileExp, nameExp, 'Using default faculty_sample_combined.xlsx');
 
     // 4. Download Sample Excel
     btnDownloadSample.addEventListener('click', async () => {
@@ -193,17 +208,21 @@ document.addEventListener('DOMContentLoaded', () => {
     // 5. Data Validation Trigger
     btnValidate.addEventListener('click', async () => {
         showState('loading');
-        document.getElementById('loadingTitle').textContent = 'Validating Excel Files & Constraints...';
-        document.getElementById('loadingMessage').textContent = 'Checking section divisibility, column schema integrity, and faculty counts per subject.';
+        document.getElementById('loadingTitle').textContent = 'Validating Excel Files & Designation Rules...';
+        document.getElementById('loadingMessage').textContent = 'Checking Dean (4-6 hrs) & HOD (10-12 hrs) workload constraints and High-Exp (2+1 split) requirements.';
 
         const formData = new FormData();
         formData.append('num_sections', numSectionsInput.value);
         formData.append('num_subjects', numSubjectsInput.value);
         formData.append('sections_per_faculty', sectionsPerFacultyInput.value);
         formData.append('max_subjects_per_faculty', maxSubjectsInput.value);
+        formData.append('dean_max_sections', deanMaxSectionsInput.value);
+        formData.append('hod_max_sections', hodMaxSectionsInput.value);
+        if (highExpThresholdInput) formData.append('high_exp_threshold', highExpThresholdInput.value);
 
-        if (filePref.files.length > 0) formData.append('pref_file', filePref.files[0]);
-        if (fileExp.files.length > 0) formData.append('exp_file', fileExp.files[0]);
+        if (fileCourse && fileCourse.files.length > 0) formData.append('course_file', fileCourse.files[0]);
+        if (filePref && filePref.files.length > 0) formData.append('pref_file', filePref.files[0]);
+        if (fileExp && fileExp.files.length > 0) formData.append('exp_file', fileExp.files[0]);
 
         try {
             const response = await fetch('/api/validate', {
@@ -213,7 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
             if (data.success) {
-                alert(`Validation Passed!\n\nFaculty Required per Subject: ${data.summary.faculty_required_per_subject}\nTotal Available Faculty: ${data.summary.total_faculty_count}\nDivisibility Check: OK`);
+                alert(`Validation Passed!\n\nDeans Found: ${data.summary.deans_count} (Cap: ${data.summary.dean_max_sections} sections)\nHODs Found: ${data.summary.hods_count} (Cap: ${data.summary.hod_max_sections} sections)\nHigh-Exp Faculty (>= ${data.summary.high_exp_threshold} yrs): ${data.summary.high_exp_count}\nCourses Loaded: ${data.summary.courses_loaded}\nTotal Available Faculty: ${data.summary.total_faculty_count}`);
                 showState('empty');
             } else {
                 showError(data.error_type || 'Validation Failed', data.message, data.details);
@@ -229,13 +248,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         showState('loading');
         document.getElementById('loadingTitle').textContent = 'Running Optimization Engine...';
-        document.getElementById('loadingMessage').textContent = 'Executing Google OR-Tools integer solver to maximize compatibility score subject to all constraints.';
+        document.getElementById('loadingMessage').textContent = 'Solving CP-SAT Model for L-T-P-C contact hours, designation workload limits, and Experienced Faculty 2+1 Section Split.';
 
         const formData = new FormData();
         formData.append('num_sections', numSectionsInput.value);
         formData.append('num_subjects', numSubjectsInput.value);
         formData.append('sections_per_faculty', sectionsPerFacultyInput.value);
         formData.append('max_subjects_per_faculty', maxSubjectsInput.value);
+        formData.append('dean_max_sections', deanMaxSectionsInput.value);
+        formData.append('hod_max_sections', hodMaxSectionsInput.value);
+        if (highExpThresholdInput) formData.append('high_exp_threshold', highExpThresholdInput.value);
 
         const totalW = parseInt(weightPref.value) + parseInt(weightExp.value) + parseInt(weightSkill.value) + parseInt(weightQual.value);
         formData.append('weight_pref', parseFloat(weightPref.value) / (totalW || 100));
@@ -243,8 +265,9 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.append('weight_skill', parseFloat(weightSkill.value) / (totalW || 100));
         formData.append('weight_qual', parseFloat(weightQual.value) / (totalW || 100));
 
-        if (filePref.files.length > 0) formData.append('pref_file', filePref.files[0]);
-        if (fileExp.files.length > 0) formData.append('exp_file', fileExp.files[0]);
+        if (fileCourse && fileCourse.files.length > 0) formData.append('course_file', fileCourse.files[0]);
+        if (filePref && filePref.files.length > 0) formData.append('pref_file', filePref.files[0]);
+        if (fileExp && fileExp.files.length > 0) formData.append('exp_file', fileExp.files[0]);
 
         try {
             const response = await fetch('/api/allocate', {
@@ -269,7 +292,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const summary = data.summary;
         const allocData = data.allocation_data;
 
-        // Banner
         resSections.textContent = summary.num_sections;
         resSubjects.textContent = summary.num_subjects;
         resFacReq.textContent = summary.faculty_required_per_subject;
@@ -281,14 +303,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const matrix = allocData.final_allocation_matrix;
 
         let matrixHtml = '<table><thead><tr><th>Section</th>';
-        subjects.forEach(s => matrixHtml += `<th>${s}</th>`);
+        subjects.forEach(s => {
+            const ltpc = allocData.course_details && allocData.course_details[s] ? allocData.course_details[s]['L-T-P-C'] : '';
+            matrixHtml += `<th>${s}<br/><small style="color:#60a5fa; font-weight:normal;">[${ltpc}]</small></th>`;
+        });
         matrixHtml += '</tr></thead><tbody>';
 
         sectionNames.forEach(sec => {
             matrixHtml += `<tr><td class="td-bold">${sec}</td>`;
             subjects.forEach(s => {
-                const val = matrix[sec] ? matrix[sec][s] : 'N/A';
-                matrixHtml += `<td class="td-highlight">${val}</td>`;
+                const cellObj = matrix[sec] ? matrix[sec][s] : null;
+                if (typeof cellObj === 'object' && cellObj !== null) {
+                    matrixHtml += `<td class="td-highlight">
+                        <strong>L:</strong> ${cellObj.Lecture_Faculty}<br/>
+                        <small style="color: #94a3b8;">T/P 1: ${cellObj.TP_Faculty_1}</small><br/>
+                        <small style="color: #94a3b8;">T/P 2: ${cellObj.TP_Faculty_2}</small>
+                    </td>`;
+                } else {
+                    matrixHtml += `<td class="td-highlight">${cellObj || 'N/A'}</td>`;
+                }
             });
             matrixHtml += '</tr>';
         });
@@ -300,27 +333,42 @@ document.addEventListener('DOMContentLoaded', () => {
         let facHtml = `<table>
             <thead>
                 <tr>
-                    <th>Faculty ID</th>
-                    <th>Faculty Name</th>
-                    <th>Subject</th>
-                    <th>Sections Assigned</th>
+                    <th>Subject & L-T-P-C</th>
+                    <th>Sections</th>
+                    <th>Lecture (L) Faculty</th>
+                    <th>Designation & Role</th>
+                    <th>Course Teaching Exp</th>
+                    <th>Teaching Workload (hrs/wk)</th>
+                    <th>T/P Faculty 1</th>
+                    <th>T/P Faculty 2</th>
                     <th>Pref Rank</th>
-                    <th>Experience</th>
-                    <th>Skill Level</th>
                     <th>Score</th>
                 </tr>
             </thead>
             <tbody>`;
 
         facAllocs.forEach(row => {
-            facHtml += `<tr>
-                <td class="td-bold">${row.Faculty_ID}</td>
-                <td>${row.Faculty_Name}</td>
-                <td><span class="badge badge-info">${row.Subject}</span></td>
+            const isDeanOrHod = row.Lecture_Role === 'Dean' || row.Lecture_Role === 'HOD';
+            const isHighExp = row.Is_High_Experience_Split;
+            const roleBadge = isDeanOrHod ? `<span class="badge badge-info" style="background:#059669; color:white;">${row.Lecture_Role}</span>` : `<span class="badge badge-info">${row.Lecture_Role}</span>`;
+            const expBadge = isHighExp ? `<br/><small style="color: #f59e0b; font-weight: bold;"><i class="fa-solid fa-star"></i> High-Exp Split (${row.Num_Sections} Secs)</small>` : '';
+
+            facHtml += `<tr ${isHighExp ? 'style="background: rgba(245, 158, 11, 0.08);"' : (isDeanOrHod ? 'style="background: rgba(16, 185, 129, 0.08);"' : '')}>
+                <td>
+                    <span class="badge badge-info">${row.Subject}</span><br/>
+                    <small style="color:#38bdf8; font-weight:600;">L-T-P-C: ${row['L-T-P-C'] || '3-0-2-4'} (${row.Total_Course_Hours || 5} hrs/sec)</small>
+                </td>
                 <td class="td-bold" style="color: #38bdf8;">${row.Sections}</td>
+                <td class="td-bold">${row.Lecture_Faculty_Name} ${expBadge}</td>
+                <td>${row.Lecture_Designation} ${roleBadge}</td>
+                <td><strong style="color: #60a5fa;">${row.Experience_Years || 0} yrs</strong></td>
+                <td>
+                    <strong style="color: #34d399;">${row.Assigned_Weekly_Hours} hrs/wk</strong><br/>
+                    <small style="color: #94a3b8;">Target: ${row.Target_Hours_Range}</small>
+                </td>
+                <td>${row.TP_Faculty_1_Name}</td>
+                <td>${row.TP_Faculty_2_Name}</td>
                 <td><span class="badge-rank">Rank ${row.Preference_Rank}</span></td>
-                <td>${row.Experience_Years} yrs</td>
-                <td>${row.Skill_Level}</td>
                 <td><span class="badge-score">${row.Score}</span></td>
             </tr>`;
         });
@@ -357,3 +405,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 });
+
